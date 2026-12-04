@@ -1,1 +1,14 @@
 .temp/
+node_modules/
+[Bb]in/
+[Oo]bj/
+*.log
+*.tmp
+*.orig
+*.rej
+.DS_Store
+Thumbs.db
+*.suo
+*.userprefs
+TestResults/
+*.trx
