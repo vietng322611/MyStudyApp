@@ -1,0 +1,4 @@
+Question,OptionA,OptionB,OptionC,OptionD,CorrectAnswer,Explanation
+What is the time complexity of binary search on a sorted array of n elements?,O(1),O(log n),O(n),O(n log n),B,Binary search halves the search space on each step.
+Which SQL clause filters rows produced by a GROUP BY?,WHERE,HAVING,ORDER BY,LIMIT,B,HAVING filters aggregated groups; WHERE filters rows before grouping.
+Is a Python list mutable?,Yes,No,Only when it contains numbers,Only after calling freeze(),A,Lists support in-place item assignment and mutation methods.
