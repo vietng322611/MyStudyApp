@@ -29,7 +29,7 @@
     </Border>
 
     <ScrollViewer Classes="page">
-      <StackPanel MaxWidth="840" HorizontalAlignment="Stretch" Spacing="20">
+      <StackPanel MaxWidth="840" HorizontalAlignment="Stretch" Margin="32,28" Spacing="20">
 
         <Border Classes="inlineMessage error"
                 IsVisible="{Binding GeneralError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">

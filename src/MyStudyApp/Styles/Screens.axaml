@@ -47,8 +47,11 @@
     <Setter Property="Padding" Value="0,0,0,16" />
   </Style>
 
+  <!-- Padding KHÔNG được đặt trên ScrollViewer: Avalonia trừ Padding khỏi Extent nên phần
+       cuối tài liệu (đúng bằng Padding dọc) không bao giờ cuộn tới được. Đặt Margin trên
+       phần nội dung của từng trang thay vì ở đây. -->
   <Style Selector="ScrollViewer.page">
-    <Setter Property="Padding" Value="32,28" />
+    <Setter Property="Padding" Value="0" />
   </Style>
 
   <!-- Empty state -->

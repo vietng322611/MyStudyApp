@@ -27,7 +27,8 @@
     </Border>
 
     <ScrollViewer Classes="page">
-      <StackPanel MaxWidth="{DynamicResource Content.ColumnWidth}" HorizontalAlignment="Stretch" Spacing="20">
+      <StackPanel MaxWidth="{DynamicResource Content.ColumnWidth}" HorizontalAlignment="Stretch"
+                  Margin="32,28" Spacing="20">
 
         <!-- File picker -->
         <Border Classes="panel" Padding="20" x:Name="DropZone"
