@@ -11,8 +11,10 @@
                  MaxWidth="{DynamicResource Content.MaxWidth}" HorizontalAlignment="Stretch" />
     </Border>
 
-    <ScrollViewer Classes="page">
-    <StackPanel MaxWidth="{DynamicResource Content.MaxWidth}" HorizontalAlignment="Stretch" Spacing="16">
+    <!-- Header và các form ghim phía trên: chỉ danh sách môn cuộn, nhờ vậy header bảng
+         (SUBJECT / CORRECT / INCORRECT / TOTAL) luôn nằm trong tầm nhìn. -->
+    <StackPanel DockPanel.Dock="Top" MaxWidth="{DynamicResource Content.MaxWidth}"
+                HorizontalAlignment="Stretch" Margin="32,28,32,16" Spacing="16">
 
       <Grid ColumnDefinitions="*,Auto" Classes="pageHeader">
         <StackPanel Grid.Column="0" Spacing="2">
@@ -85,75 +87,84 @@
         <Button Classes="primary" Content="New subject" HorizontalAlignment="Center" Margin="0,8,0,0"
                 Command="{Binding OpenCreateFormCommand}" />
       </StackPanel>
+    </StackPanel>
 
-      <!-- Table -->
-      <Border Classes="panel" IsVisible="{Binding !IsEmpty}">
-        <StackPanel>
-          <Border Height="36" Background="{DynamicResource SurfaceMuted}"
+    <!-- Table: con fill của DockPanel nên nhận đúng phần cao còn lại; nếu nằm trong StackPanel
+         ở trên thì chiều cao là vô hạn và ScrollViewer bên trong không bao giờ cuộn. -->
+    <Border Classes="panel" IsVisible="{Binding !IsEmpty}"
+            MaxWidth="{DynamicResource Content.MaxWidth}" HorizontalAlignment="Stretch"
+            Margin="32,0,32,28">
+        <DockPanel>
+          <Border DockPanel.Dock="Top" Height="36" Background="{DynamicResource SurfaceMuted}"
                   CornerRadius="9,9,0,0" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="0,0,0,1">
             <Grid ColumnDefinitions="*,96,96,96,168" Margin="16,0" VerticalAlignment="Center">
               <TextBlock Grid.Column="0" Classes="caption" Text="SUBJECT" VerticalAlignment="Center" />
               <TextBlock Grid.Column="1" Classes="caption" Text="CORRECT" TextAlignment="Center" VerticalAlignment="Center" />
               <TextBlock Grid.Column="2" Classes="caption" Text="INCORRECT" TextAlignment="Center" VerticalAlignment="Center" />
               <TextBlock Grid.Column="3" Classes="caption" Text="TOTAL" TextAlignment="Center" VerticalAlignment="Center" />
-              <TextBlock Grid.Column="4" Classes="caption" Text="ACTIONS" TextAlignment="Center" VerticalAlignment="Center" />
             </Grid>
           </Border>
 
-          <ItemsControl x:Name="SubjectsTable" ItemsSource="{Binding Subjects}">
-            <ItemsControl.ItemTemplate>
-              <DataTemplate x:DataType="vm:SubjectRowViewModel">
-                <Border Classes="row" Padding="16,0"
-                        BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="0,0,0,1">
-                  <Grid ColumnDefinitions="*,96,96,96,168" VerticalAlignment="Center" Height="56">
-                    <TextBlock Grid.Column="0" Text="{Binding Name}" VerticalAlignment="Center"
-                               TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" Margin="0,0,12,0" />
-                    <TextBlock Grid.Column="1" Classes="mono tertiary" Classes.correctText="{Binding HasQuestions}"
-                               Text="{Binding CorrectText}" TextAlignment="Center" VerticalAlignment="Center" />
-                    <TextBlock Grid.Column="2" Classes="mono tertiary" Classes.incorrectText="{Binding HasQuestions}"
-                               Text="{Binding IncorrectText}" TextAlignment="Center" VerticalAlignment="Center" />
-                    <TextBlock Grid.Column="3" Classes="mono" Text="{Binding TotalText}"
-                               TextAlignment="Center" VerticalAlignment="Center" />
+          <ScrollViewer x:Name="SubjectsScroll" HorizontalScrollBarVisibility="Disabled">
+            <ItemsControl x:Name="SubjectsTable" ItemsSource="{Binding Subjects}">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                  <VirtualizingStackPanel />
+                </ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:SubjectRowViewModel">
+                  <Border Classes="row" Padding="16,0"
+                          BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="0,0,0,1">
+                    <Grid ColumnDefinitions="*,96,96,96,168" VerticalAlignment="Center" Height="56">
+                      <TextBlock Grid.Column="0" Text="{Binding Name}" VerticalAlignment="Center"
+                                 TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" Margin="0,0,12,0" />
+                      <TextBlock Grid.Column="1" Classes="mono tertiary" Classes.correctText="{Binding HasQuestions}"
+                                 Text="{Binding CorrectText}" TextAlignment="Center" VerticalAlignment="Center" />
+                      <TextBlock Grid.Column="2" Classes="mono tertiary" Classes.incorrectText="{Binding HasQuestions}"
+                                 Text="{Binding IncorrectText}" TextAlignment="Center" VerticalAlignment="Center" />
+                      <TextBlock Grid.Column="3" Classes="mono" Text="{Binding TotalText}"
+                                 TextAlignment="Center" VerticalAlignment="Center" />
 
-                    <Grid Grid.Column="4" ColumnDefinitions="*,Auto">
-                      <Button Grid.Column="0" Classes="primary" Content="Study"
-                              Padding="14,6" FontSize="{DynamicResource FontSize.Small}"
-                              HorizontalAlignment="Right" VerticalAlignment="Center"
-                              IsVisible="{Binding HasQuestions}"
-                              Command="{Binding $parent[ItemsControl].DataContext.StudyCommand}"
-                              CommandParameter="{Binding}" />
-                      <Button Grid.Column="0" Classes="primary" Content="Add questions"
-                              Padding="14,6" FontSize="{DynamicResource FontSize.Small}"
-                              HorizontalAlignment="Right" VerticalAlignment="Center"
-                              IsVisible="{Binding HasNoQuestions}"
-                              Command="{Binding $parent[ItemsControl].DataContext.AddQuestionsCommand}"
-                              CommandParameter="{Binding}" />
-                      <!-- Nút 14x14 stroke mờ cũ gần như vô hình; ba chấm 3px đặc mới đọc được. -->
-                      <Button Grid.Column="1" Classes="iconButton" Margin="8,0,0,0"
-                              VerticalAlignment="Center" ToolTip.Tip="Rename or delete">
-                        <StackPanel Orientation="Horizontal" Spacing="3" VerticalAlignment="Center">
-                          <Ellipse Width="3" Height="3" Fill="{DynamicResource TextSecondary}" />
-                          <Ellipse Width="3" Height="3" Fill="{DynamicResource TextSecondary}" />
-                          <Ellipse Width="3" Height="3" Fill="{DynamicResource TextSecondary}" />
-                        </StackPanel>
-                        <Button.Flyout>
-                          <MenuFlyout Placement="BottomEdgeAlignedRight">
-                            <MenuItem Header="Rename" Command="{Binding RenameCommand}" />
-                            <MenuItem Header="Delete" Command="{Binding DeleteCommand}" />
-                          </MenuFlyout>
-                        </Button.Flyout>
-                      </Button>
+                      <!-- Không còn header "ACTIONS" nên canh phải cho nút bám mép bảng; canh giữa
+                           trong cột vô hình chỉ tạo ra một khoảng lệch không giải thích được. -->
+                      <StackPanel Grid.Column="4" Orientation="Horizontal" Spacing="8"
+                                  HorizontalAlignment="Right" VerticalAlignment="Center">
+                        <Button Classes="primary" Content="Study"
+                                Padding="14,6" FontSize="{DynamicResource FontSize.Small}"
+                                VerticalAlignment="Center"
+                                IsVisible="{Binding HasQuestions}"
+                                Command="{Binding $parent[ItemsControl].DataContext.StudyCommand}"
+                                CommandParameter="{Binding}" />
+                        <Button Classes="primary" Content="Add questions"
+                                Padding="14,6" FontSize="{DynamicResource FontSize.Small}"
+                                VerticalAlignment="Center"
+                                IsVisible="{Binding HasNoQuestions}"
+                                Command="{Binding $parent[ItemsControl].DataContext.AddQuestionsCommand}"
+                                CommandParameter="{Binding}" />
+                        <Button x:Name="RowActionsButton" Classes="iconButton"
+                                VerticalAlignment="Center" ToolTip.Tip="Rename or delete">
+                          <StackPanel Orientation="Horizontal" Spacing="3" VerticalAlignment="Center">
+                            <Ellipse Width="3" Height="3" Fill="{DynamicResource TextSecondary}" />
+                            <Ellipse Width="3" Height="3" Fill="{DynamicResource TextSecondary}" />
+                            <Ellipse Width="3" Height="3" Fill="{DynamicResource TextSecondary}" />
+                          </StackPanel>
+                          <Button.Flyout>
+                            <MenuFlyout Placement="BottomEdgeAlignedRight">
+                              <MenuItem Header="Rename" Command="{Binding RenameCommand}" />
+                              <MenuItem Header="Delete" Command="{Binding DeleteCommand}" />
+                            </MenuFlyout>
+                          </Button.Flyout>
+                        </Button>
+                      </StackPanel>
                     </Grid>
-                  </Grid>
-                </Border>
-              </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
-        </StackPanel>
-      </Border>
-
-    </StackPanel>
-    </ScrollViewer>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </ScrollViewer>
+        </DockPanel>
+    </Border>
   </DockPanel>
 
 </UserControl>

@@ -1,5 +1,6 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Presenters;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
 using Avalonia.VisualTree;
@@ -344,5 +345,35 @@ public sealed class WindowFlowTests
         driver.Drain();
         Assert.True(driver.Find<Button>("SubjectsTabButton").IsEffectivelyVisible,
             "Rời Study phải trả lại top bar của shell.");
+    }
+
+    // Hồi quy: Avalonia trừ ScrollViewer.Padding khỏi vùng cuộn được nên phần đệm
+    // dưới biến mất và dòng cuối bị cắt. Padding phải chuyển thành Margin của nội dung.
+    [AvaloniaFact]
+    public void Subjects_list_scrolls_until_the_last_row_is_fully_visible()
+    {
+        using var driver = SceneDriver.Boot(s =>
+        {
+            for (var i = 1; i <= 20; i++)
+            {
+                s.Subjects.Add($"Subject {i:00}");
+            }
+        });
+
+        driver.Shell.ShowSubjects();
+        driver.Drain();
+
+        var table = driver.Find<ItemsControl>("SubjectsTable");
+        var scroll = table.GetVisualAncestors().OfType<ScrollViewer>().First();
+        scroll.ScrollToEnd();
+        driver.Drain();
+
+        var presenter = scroll.GetVisualDescendants().OfType<ScrollContentPresenter>().First();
+        var last = table.GetVisualDescendants().OfType<Border>()
+            .Last(b => b.Classes.Contains("row"));
+        var bottom = last.TranslatePoint(new Point(0, last.Bounds.Height), presenter)!.Value.Y;
+
+        Assert.True(bottom <= presenter.Viewport.Height + 0.5,
+            $"Dòng cuối bị cắt: đáy={bottom}, viewport={presenter.Viewport.Height}, extent={presenter.Extent.Height}.");
     }
 }
