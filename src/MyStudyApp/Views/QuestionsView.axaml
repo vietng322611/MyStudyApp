@@ -57,21 +57,29 @@
     </StackPanel>
 
     <!-- List -->
-    <ScrollViewer Classes="page" IsVisible="{Binding !IsEmpty}">
-      <Border Classes="panel" MaxWidth="{DynamicResource Content.MaxWidth}" HorizontalAlignment="Stretch">
-        <StackPanel>
-          <Border Height="36" Background="{DynamicResource SurfaceMuted}" CornerRadius="9,9,0,0"
-                  BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="0,0,0,1">
-            <Grid ColumnDefinitions="*,120,140" Margin="16,0" VerticalAlignment="Center">
-              <TextBlock Grid.Column="0" Classes="caption" Text="QUESTION" VerticalAlignment="Center" />
-              <TextBlock Grid.Column="1" Classes="caption" Text="STATUS" TextAlignment="Center"
-                         VerticalAlignment="Center" />
-              <TextBlock Grid.Column="2" Classes="caption" Text="ACTIONS" TextAlignment="Center"
-                         VerticalAlignment="Center" />
-            </Grid>
-          </Border>
+    <!-- Bảng tự cuộn (không bọc trong ScrollViewer của trang): VirtualizingStackPanel chỉ
+         dựng các dòng đang nhìn thấy khi chiều cao bị chặn bởi khung cuộn riêng. -->
+    <Border Classes="panel" IsVisible="{Binding !IsEmpty}" Margin="32,28"
+            MaxWidth="{DynamicResource Content.MaxWidth}" HorizontalAlignment="Stretch">
+      <DockPanel>
+        <Border DockPanel.Dock="Top" Height="36" Background="{DynamicResource SurfaceMuted}" CornerRadius="9,9,0,0"
+                BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="0,0,0,1">
+          <Grid ColumnDefinitions="*,120,140" Margin="16,0" VerticalAlignment="Center">
+            <TextBlock Grid.Column="0" Classes="caption" Text="QUESTION" VerticalAlignment="Center" />
+            <TextBlock Grid.Column="1" Classes="caption" Text="STATUS" TextAlignment="Center"
+                       VerticalAlignment="Center" />
+            <TextBlock Grid.Column="2" Classes="caption" Text="ACTIONS" TextAlignment="Center"
+                       VerticalAlignment="Center" />
+          </Grid>
+        </Border>
 
+        <ScrollViewer x:Name="QuestionScroll" HorizontalScrollBarVisibility="Disabled">
           <ItemsControl x:Name="QuestionRows" ItemsSource="{Binding Questions}">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <VirtualizingStackPanel />
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
             <ItemsControl.ItemTemplate>
               <DataTemplate x:DataType="models:QuestionListItem">
                 <Border Classes="row" Padding="16,0"
@@ -109,9 +117,9 @@
               </DataTemplate>
             </ItemsControl.ItemTemplate>
           </ItemsControl>
-        </StackPanel>
-      </Border>
-    </ScrollViewer>
+        </ScrollViewer>
+      </DockPanel>
+    </Border>
   </DockPanel>
 
 </UserControl>
