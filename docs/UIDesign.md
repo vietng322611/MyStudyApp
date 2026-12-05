@@ -180,7 +180,8 @@ Chi tiết top bar:
 - Phải: icon Settings dạng ghost button 32×32.
 - `Questions` và `Import` khi chưa chọn môn: vẫn bấm được, hiển thị trạng thái cần chọn môn (xem 4.2).
 - Không có breadcrumb nhiều dòng. Ngữ cảnh môn hiển thị dạng dòng phụ dưới tiêu đề trang: `Biology · 128 questions`.
-- Khi đang trong Study: top bar **thu gọn** — chỉ còn nút `Quit session` (ghost, trái) và `Câu x / Tổng` (giữa, mono). Ẩn 3 tab để không khuyến khích rời phiên giữa chừng.
+- Khi đang trong Study: top bar **thu gọn** — chỉ còn nút `Quit session` (secondary, trái) và `Câu x / Tổng` (giữa, mono). Ẩn 3 tab để không khuyến khích rời phiên giữa chừng.
+  `Quit session` dùng **secondary** chứ không dùng ghost: ghost không có viền nên trông như chữ thường, người dùng không nhận ra đó là nút.
 
 ---
 
@@ -523,9 +524,9 @@ Summary / Review
 | Loại | Nền | Chữ | Border | Dùng cho |
 |---|---|---|---|---|
 | Primary | `Accent` | `#FFFFFF` | none | `Save question`, `Import`, `Start`, `Check answer`, `Next` |
-| Secondary | `Surface` | `TextPrimary` | 1px `BorderStrong` | `Cancel`, `Back`, `Review answers` (khi cần nhấn mạnh thứ hai) |
-| Ghost | transparent | `TextSecondary` | none | icon button, hành động trong row |
-| Danger | `IncorrectText` | `#FFFFFF` | none | xác nhận xoá trong dialog |
+| Secondary | `Surface` | `TextPrimary` | 1px `BorderStrong` | `Cancel`, `Back`, `Quit session`, `Review answers` (khi cần nhấn mạnh thứ hai) |
+| Ghost | transparent | `TextSecondary` | none | icon button, hành động trong row. **Không dùng cho nút có nhãn chữ** — thiếu viền nên trông như text tĩnh. |
+| Danger (outline) | transparent | `IncorrectText` | 1px `IncorrectBorder` | hành động phá huỷ: `Clear`, `Cancel` form, `Delete` |
 
 Kích thước: height 36 (mặc định), 32 (compact trong row), 40 (primary ở action bar Study). Padding ngang 16 / 12 / 12. Radius 6. Không shadow.
 

@@ -19,7 +19,7 @@
                    Text="{Binding ImportHelperText}" TextWrapping="Wrap" VerticalAlignment="Center" />
         <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center"
                     Margin="24,0,0,0" IsVisible="{Binding !HasResult}">
-          <Button Classes="ghost" Content="Clear" Command="{Binding ClearCommand}" IsVisible="{Binding HasPreview}" />
+          <Button Classes="danger" Content="Clear" Command="{Binding ClearCommand}" IsVisible="{Binding HasPreview}" />
           <Button Classes="primary" Content="Import" Command="{Binding ImportCommand}"
                   IsEnabled="{Binding !IsImporting}" />
         </StackPanel>
