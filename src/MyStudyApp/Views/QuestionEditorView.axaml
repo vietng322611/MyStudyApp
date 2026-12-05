@@ -7,14 +7,14 @@
 
   <DockPanel>
     <Border DockPanel.Dock="Top" Padding="32,28,32,16">
-      <StackPanel MaxWidth="840" HorizontalAlignment="Center" Spacing="10">
+      <StackPanel MaxWidth="840" HorizontalAlignment="Stretch" Spacing="10">
         <TextBlock Classes="caption" Text="{Binding Breadcrumb}" />
         <TextBlock Classes="pageTitle" Text="{Binding Title}" />
       </StackPanel>
     </Border>
 
     <Border DockPanel.Dock="Bottom" Padding="32,12,32,24">
-      <Grid ColumnDefinitions="*,Auto" MaxWidth="840" HorizontalAlignment="Center">
+      <Grid ColumnDefinitions="*,Auto" MaxWidth="840" HorizontalAlignment="Stretch">
         <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
           <TextBlock Classes="secondary" FontSize="{DynamicResource FontSize.Small}"
                      Text="Changing the correct answer resets this question's progress."
@@ -29,7 +29,7 @@
     </Border>
 
     <ScrollViewer Classes="page">
-      <StackPanel MaxWidth="840" HorizontalAlignment="Center" Spacing="20">
+      <StackPanel MaxWidth="840" HorizontalAlignment="Stretch" Spacing="20">
 
         <Border Classes="inlineMessage error"
                 IsVisible="{Binding GeneralError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">

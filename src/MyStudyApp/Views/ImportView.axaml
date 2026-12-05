@@ -7,14 +7,14 @@
 
   <DockPanel>
     <Border DockPanel.Dock="Top" Padding="32,28,32,16">
-      <StackPanel MaxWidth="{DynamicResource Content.ColumnWidth}" HorizontalAlignment="Center" Spacing="2">
+      <StackPanel MaxWidth="{DynamicResource Content.ColumnWidth}" HorizontalAlignment="Stretch" Spacing="2">
         <TextBlock Classes="pageTitle" Text="Import questions" />
         <TextBlock Classes="secondary" Text="Upload a CSV or Excel file to add questions in bulk." />
       </StackPanel>
     </Border>
 
     <Border DockPanel.Dock="Bottom" Padding="32,12,32,24">
-      <Grid ColumnDefinitions="*,Auto" MaxWidth="{DynamicResource Content.ColumnWidth}" HorizontalAlignment="Center">
+      <Grid ColumnDefinitions="*,Auto" MaxWidth="{DynamicResource Content.ColumnWidth}" HorizontalAlignment="Stretch">
         <TextBlock Grid.Column="0" Classes="secondary" FontSize="{DynamicResource FontSize.Small}"
                    Text="{Binding ImportHelperText}" TextWrapping="Wrap" VerticalAlignment="Center" />
         <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center"
@@ -27,7 +27,7 @@
     </Border>
 
     <ScrollViewer Classes="page">
-      <StackPanel MaxWidth="{DynamicResource Content.ColumnWidth}" HorizontalAlignment="Center" Spacing="20">
+      <StackPanel MaxWidth="{DynamicResource Content.ColumnWidth}" HorizontalAlignment="Stretch" Spacing="20">
 
         <!-- File picker -->
         <Border Classes="panel" Padding="20" x:Name="DropZone"
