@@ -1,0 +1,235 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:MyStudyApp.ViewModels"
+             x:Class="MyStudyApp.Views.StudyView"
+             x:DataType="vm:StudyViewModel">
+
+  <Panel>
+    <!-- SETUP: modal card over a scrim -->
+    <Panel IsVisible="{Binding IsSetup}">
+      <Border Background="{DynamicResource Overlay}" />
+      <Border x:Name="SetupCard" Width="420" MaxHeight="560" VerticalAlignment="Center" HorizontalAlignment="Center"
+              Background="{DynamicResource Surface}" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1"
+              CornerRadius="10" BoxShadow="0 12 32 #261C1B19">
+        <DockPanel>
+          <Border DockPanel.Dock="Top" Padding="20,16" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="0,0,0,1">
+            <Grid ColumnDefinitions="*,Auto">
+              <TextBlock Grid.Column="0" Classes="sectionTitle" Text="{Binding StudyTitle}" VerticalAlignment="Center" />
+              <Button Grid.Column="1" Classes="iconButton" Command="{Binding BackToSubjectsCommand}"
+                      ToolTip.Tip="Close">
+                <Path Classes="icon muted" Data="{DynamicResource Icon.Close}" />
+              </Button>
+            </Grid>
+          </Border>
+
+          <Border DockPanel.Dock="Bottom" Padding="20,12" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="0,1,0,0">
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+              <Button Classes="secondary" Content="Cancel" Command="{Binding BackToSubjectsCommand}" />
+              <Button Classes="primary" x:Name="StartButton" Content="Start" Command="{Binding StartCommand}" />
+            </StackPanel>
+          </Border>
+
+          <ScrollViewer MaxHeight="420">
+            <StackPanel Margin="20" Spacing="16">
+
+              <StackPanel Spacing="6" IsVisible="{Binding HasQuestions}">
+                <TextBlock Classes="caption" Text="Questions in this session" />
+                <StackPanel Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
+                  <Border Classes="stepper">
+                    <Grid ColumnDefinitions="Auto,Auto,Auto">
+                      <Button Grid.Column="0" Classes="stepperButton" Command="{Binding DecrementCountCommand}"
+                              ToolTip.Tip="Decrease">
+                        <Path Classes="icon muted" Data="{DynamicResource Icon.Minus}" />
+                      </Button>
+                      <TextBox Grid.Column="1" x:Name="QuestionCountInput" Classes="stepperInput" Text="{Binding QuestionCount}"
+                               TextAlignment="Center" VerticalContentAlignment="Center" />
+                      <Button Grid.Column="2" Classes="stepperButton" Command="{Binding IncrementCountCommand}"
+                              ToolTip.Tip="Increase">
+                        <Path Classes="icon muted" Data="{DynamicResource Icon.Plus}" />
+                      </Button>
+                    </Grid>
+                  </Border>
+                  <TextBlock Classes="caption" Text="{Binding QuestionCountHint}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                </StackPanel>
+              </StackPanel>
+
+              <StackPanel Spacing="6" IsVisible="{Binding HasQuestions}">
+                <TextBlock Classes="caption" Text="Question order" />
+                <Grid ColumnDefinitions="*,*">
+                  <Button Grid.Column="0" Classes="choiceButton" Command="{Binding SetModeCommand}" CommandParameter="random"
+                          Margin="0,0,4,0">
+                    <Border Classes="choiceRow" Classes.selected="{Binding IsRandom}">
+                      <TextBlock Text="Random" VerticalAlignment="Center" />
+                    </Border>
+                  </Button>
+                  <Button Grid.Column="1" Classes="choiceButton" Command="{Binding SetModeCommand}" CommandParameter="review"
+                          Margin="4,0,0,0">
+                    <Border Classes="choiceRow" Classes.selected="{Binding ReviewPriority}">
+                      <TextBlock Text="Review priority" VerticalAlignment="Center" />
+                    </Border>
+                  </Button>
+                </Grid>
+                <TextBlock Classes="secondary" FontSize="{DynamicResource FontSize.Small}"
+                           Text="{Binding OrderDescription}" TextWrapping="Wrap" />
+              </StackPanel>
+
+              <Border Classes="inlineMessage" IsVisible="{Binding HasNoQuestions}">
+                <TextBlock Text="This subject has no questions yet. Add questions to start studying." />
+              </Border>
+
+              <Border Classes="inlineMessage error" IsVisible="{Binding HasAnswersError}">
+                <TextBlock Text="{Binding Error}" />
+              </Border>
+
+            </StackPanel>
+          </ScrollViewer>
+        </DockPanel>
+      </Border>
+    </Panel>
+
+    <!-- QUESTION -->
+    <DockPanel IsVisible="{Binding IsQuestion}">
+
+      <Border DockPanel.Dock="Top" Padding="32,16,32,0" Background="{DynamicResource Surface}"
+              BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="0,0,0,1">
+        <StackPanel>
+          <Grid ColumnDefinitions="*,Auto" MaxWidth="{DynamicResource Content.ColumnWidth}" HorizontalAlignment="Center">
+            <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+              <Button Classes="ghost" Content="Quit session" Command="{Binding QuitCommand}" />
+            </StackPanel>
+            <TextBlock Grid.Column="1" Classes="mono secondary" FontSize="{DynamicResource FontSize.Small}"
+                       Text="{Binding ProgressText}" VerticalAlignment="Center" />
+          </Grid>
+        </StackPanel>
+      </Border>
+
+      <!-- 2px progress bar, full width under the top bar -->
+      <ProgressBar DockPanel.Dock="Top" Height="2" VerticalAlignment="Center"
+                   Minimum="0" Maximum="1" Value="{Binding ProgressFraction}"
+                   Foreground="{DynamicResource Accent}" Background="{DynamicResource SurfaceMuted}" />
+
+      <Border DockPanel.Dock="Bottom" Height="64" Background="{DynamicResource Surface}"
+              BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="0,1,0,0" Padding="32,0">
+        <Grid ColumnDefinitions="*,Auto" MaxWidth="{DynamicResource Content.ColumnWidth}" HorizontalAlignment="Center">
+          <TextBlock Grid.Column="0" VerticalAlignment="Center" Classes="caption"
+                     Text="Select an option" IsVisible="{Binding ShowSelectHelper}" />
+          <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center"
+                      IsVisible="{Binding ShowCorrectFeedback}">
+            <Path Classes="icon correct" Data="{DynamicResource Icon.Check}" />
+            <TextBlock VerticalAlignment="Center" Classes="correctText" Text="Correct" />
+          </StackPanel>
+          <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center"
+                      IsVisible="{Binding ShowIncorrectFeedback}">
+            <Path Classes="icon incorrect" Data="{DynamicResource Icon.Close}" />
+            <TextBlock VerticalAlignment="Center" Classes="incorrectText" Text="Incorrect" />
+          </StackPanel>
+          <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+            <Button Classes="primary" x:Name="CheckButton" Content="Check answer" Command="{Binding CheckCommand}"
+                    IsVisible="{Binding IsNotSubmitted}" />
+            <Button Classes="primary" x:Name="NextButton" Content="{Binding NextButtonText}" Command="{Binding NextCommand}"
+                    IsVisible="{Binding IsSubmitted}" />
+          </StackPanel>
+        </Grid>
+      </Border>
+
+      <ScrollViewer Classes="page">
+        <StackPanel MaxWidth="{DynamicResource Content.ColumnWidth}" HorizontalAlignment="Center" Spacing="16">
+
+          <TextBlock x:Name="QuestionText" Text="{Binding QuestionText}" FontSize="{DynamicResource FontSize.Subtitle}"
+                     FontWeight="SemiBold" MaxWidth="{DynamicResource Content.ColumnWidth}" Margin="0,8,0,8" />
+
+          <ItemsControl x:Name="OptionsList" ItemsSource="{Binding Options}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:OptionRowViewModel">
+                <Button Classes="optionButton" Margin="0,0,0,8"
+                        Command="{Binding $parent[ItemsControl].DataContext.SelectOptionCommand}"
+                        CommandParameter="{Binding Letter}"
+                        IsEnabled="{Binding IsInteractive}">
+                  <Border Classes="optionRow" MinHeight="56" HorizontalAlignment="Stretch"
+                          Classes.selected="{Binding IsSelected}"
+                          Classes.correct="{Binding ShowAsCorrect}"
+                          Classes.incorrect="{Binding ShowAsIncorrect}">
+                    <Grid ColumnDefinitions="Auto,*,Auto">
+                      <Border Grid.Column="0" Width="24" Height="24" CornerRadius="4"
+                              Background="{DynamicResource SurfaceSunken}" BorderBrush="{DynamicResource BorderSubtle}"
+                              BorderThickness="1" VerticalAlignment="Center" Margin="0,0,12,0">
+                        <TextBlock Classes="mono tertiary" FontSize="{DynamicResource FontSize.Small}"
+                                   Text="{Binding Letter}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                      </Border>
+                      <TextBlock Grid.Column="1" Text="{Binding Content}" VerticalAlignment="Center" />
+                      <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                        <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding ShowCorrectLabel}">
+                          <Path Classes="icon small correct" Data="{DynamicResource Icon.Check}" />
+                          <TextBlock Text="Correct answer" Classes="correctText"
+                                     FontSize="{DynamicResource FontSize.Small}" VerticalAlignment="Center" />
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding ShowYourAnswerLabel}">
+                          <Path Classes="icon small incorrect" Data="{DynamicResource Icon.Close}" />
+                          <TextBlock Text="Your answer" Classes="incorrectText"
+                                     FontSize="{DynamicResource FontSize.Small}" VerticalAlignment="Center" />
+                        </StackPanel>
+                      </StackPanel>
+                    </Grid>
+                  </Border>
+                </Button>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+
+          <Border Classes="panel" Padding="16" IsVisible="{Binding HasExplanation}">
+            <StackPanel Spacing="6">
+              <TextBlock Classes="caption" Text="Explanation" />
+              <TextBlock Text="{Binding Explanation}" MaxWidth="620" />
+            </StackPanel>
+          </Border>
+
+        </StackPanel>
+      </ScrollViewer>
+    </DockPanel>
+
+    <!-- SUMMARY -->
+    <ScrollViewer Classes="page" IsVisible="{Binding IsSummary}">
+      <StackPanel MaxWidth="640" HorizontalAlignment="Center" Spacing="20" VerticalAlignment="Top">
+
+        <TextBlock Classes="pageTitle" Text="Session complete" HorizontalAlignment="Left" />
+
+        <Border Classes="panel" Padding="32" x:Name="SummaryCard">
+          <StackPanel Spacing="20">
+            <StackPanel Spacing="2">
+              <TextBlock Classes="metric" Text="{Binding SummaryPercent}" FontSize="48" />
+              <TextBlock Classes="secondary" Text="correct in this session" />
+            </StackPanel>
+
+            <Grid ColumnDefinitions="*,Auto,*,Auto,*">
+              <StackPanel Grid.Column="0" Spacing="2">
+                <TextBlock Classes="mono correctText" FontSize="{DynamicResource FontSize.Title}" Text="{Binding SummaryCorrect}" />
+                <TextBlock Classes="caption" Text="correct" />
+              </StackPanel>
+              <Border Grid.Column="1" Classes="dividerVertical" Margin="0,0,16,0" />
+              <StackPanel Grid.Column="2" Spacing="2">
+                <TextBlock Classes="mono incorrectText" FontSize="{DynamicResource FontSize.Title}" Text="{Binding SummaryIncorrect}" />
+                <TextBlock Classes="caption" Text="incorrect" />
+              </StackPanel>
+              <Border Grid.Column="3" Classes="dividerVertical" Margin="0,0,16,0" />
+              <StackPanel Grid.Column="4" Spacing="2">
+                <TextBlock Classes="mono" FontSize="{DynamicResource FontSize.Title}" Text="{Binding SummaryTotal}" />
+                <TextBlock Classes="caption" Text="total" />
+              </StackPanel>
+            </Grid>
+
+            <TextBlock Classes="caption" TextWrapping="Wrap"
+                       Text="This session only. Subject totals are updated on the Subjects screen." />
+          </StackPanel>
+        </Border>
+
+        <Grid ColumnDefinitions="*,Auto">
+          <Button Grid.Column="0" Classes="primary" Content="Review answers" Command="{Binding ReviewAnswersCommand}"
+                  HorizontalAlignment="Left" />
+          <Button Grid.Column="1" Classes="secondary" Content="Back to subjects" Command="{Binding BackToSubjectsCommand}" />
+        </Grid>
+
+      </StackPanel>
+    </ScrollViewer>
+  </Panel>
+
+</UserControl>
