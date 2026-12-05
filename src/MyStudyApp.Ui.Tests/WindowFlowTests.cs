@@ -112,6 +112,126 @@ public sealed class WindowFlowTests
     }
 
     [AvaloniaFact]
+    public void Selecting_questions_then_bulk_deleting_removes_only_the_ticked_rows()
+    {
+        using var driver = SceneDriver.Boot(s =>
+        {
+            var (biology, _) = SeedData.CreateTwoSubjects(s);
+            s.Questions.Add(biology, "What is a cell?", null, 1, "Unit", "Cell", "Organ", "Tissue");
+        });
+
+        driver.Shell.ShowQuestions();
+        driver.Drain();
+        var page = driver.Shell.QuestionsPage;
+        Assert.Equal(3, page.Questions.Count);
+        Assert.False(page.HasSelection);
+
+        // Checkbox dòng + header phải có thật trong visual tree.
+        Assert.True(driver.Root.GetVisualDescendants().OfType<CheckBox>().Count() >= 4);
+
+        // Header checkbox tick hết cả bảng.
+        page.IsAllSelected = true;
+        driver.Drain();
+        Assert.True(page.HasSelection);
+        Assert.Equal(3, page.SelectedCount);
+        Assert.Equal("3 questions selected", page.SelectionSummary);
+
+        // Bỏ tick một dòng rồi xoá 2 dòng còn lại.
+        page.Questions[0].IsSelected = false;
+        driver.Drain();
+        Assert.Equal(2, page.SelectedCount);
+        Assert.False(page.IsAllSelected);
+
+        var keptId = page.Questions[0].QuestionId;
+        page.BeginBulkDeleteCommand.Execute(null);
+        driver.Drain();
+        Assert.True(page.IsConfirmingBulkDelete);
+
+        page.ConfirmBulkDeleteCommand.Execute(null);
+        driver.Drain();
+
+        Assert.Single(page.Questions);
+        Assert.Equal(keptId, page.Questions[0].QuestionId);
+        Assert.False(page.HasSelection);
+    }
+
+    [AvaloniaFact]
+    public void Bulk_deleting_subjects_removes_their_questions()
+    {
+        using var driver = SceneDriver.Boot(s =>
+        {
+            var (biology, chemistry) = SeedData.CreateTwoSubjects(s);
+            s.Questions.Add(biology, "Bio?", null, 0, "A", "B", "C", "D");
+            s.Questions.Add(chemistry, "Chem?", null, 0, "A", "B", "C", "D");
+        });
+
+        var subjects = driver.Shell.SubjectsPage;
+        driver.Drain();
+        Assert.Equal(2, subjects.Subjects.Count);
+
+        // Checkbox phải thực sự được dựng trong cây visual (1 header + 1 mỗi dòng),
+        // nếu không thì tính năng chỉ nằm trong VM còn người dùng không thấy gì.
+        Assert.True(driver.Root.GetVisualDescendants().OfType<CheckBox>().Count() >= 3);
+
+        // Tick cả bảng bằng checkbox header rồi xoá hàng loạt.
+        subjects.IsAllSelected = true;
+        driver.Drain();
+        Assert.Equal(2, subjects.SelectedCount);
+        Assert.Equal("2 subjects selected", subjects.SelectionSummary);
+
+        subjects.BeginBulkDeleteCommand.Execute(null);
+        driver.Drain();
+        Assert.True(subjects.IsConfirmingBulkDelete);
+
+        subjects.ConfirmBulkDeleteCommand.Execute(null);
+        driver.Drain();
+
+        Assert.Empty(driver.Services.Subjects.List());
+        Assert.Empty(driver.Services.Catalog.ListQuestions(null, null));
+        Assert.True(subjects.IsEmpty);
+    }
+
+    [AvaloniaFact]
+    public void Exporting_ticked_questions_writes_only_those_rows()
+    {
+        using var driver = SceneDriver.Boot(s =>
+        {
+            var (biology, chemistry) = SeedData.CreateTwoSubjects(s);
+            s.Questions.Add(biology, "Cell?", "Unit of life", 0, "A", "B", "C", "D");
+            s.Questions.Add(chemistry, "Atom?", null, 1, "A", "B", "C", "D");
+        });
+
+        driver.Shell.ShowQuestions();
+        driver.Drain();
+        var page = driver.Shell.QuestionsPage;
+        Assert.Equal(4, page.Questions.Count);
+
+        IReadOnlyList<string[]>? captured = null;
+        page.ExportHandler = (rows, _) =>
+        {
+            captured = rows;
+            return Task.CompletedTask;
+        };
+
+        // Tick đúng 2 câu (khác môn) rồi xuất: file phải có header + 2 dòng.
+        var chemistry = page.Questions.First(q => q.Content == "What is H2O?");
+        var biology = page.Questions.First(q => q.Content == "Cell?");
+        chemistry.IsSelected = true;
+        biology.IsSelected = true;
+        driver.Drain();
+
+        page.ExportSelectedCommand.Execute(null);
+        driver.Drain();
+
+        Assert.NotNull(captured);
+        Assert.Equal(3, captured!.Count);
+        Assert.Equal("Subject", captured[0][0]);
+        Assert.Equal(new[] { "Cell?", "What is H2O?" }, captured.Skip(1).Select(r => r[1]).OrderBy(c => c));
+        Assert.Equal(new[] { "Biology", "Chemistry" }, captured.Skip(1).Select(r => r[0]).OrderBy(c => c));
+        Assert.Equal("Exported 2 question(s).", page.ExportMessage);
+    }
+
+    [AvaloniaFact]
     public void Question_editor_validates_then_saves()
     {
         using var driver = SceneDriver.Boot(s => SeedData.CreateEmptySubject(s, "Biology"));

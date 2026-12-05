@@ -120,4 +120,75 @@ public sealed class RepositoryTests : IDisposable
         Assert.True(evaluation!.Value.IsCorrect);
         Assert.Equal(QuestionStatus.Correct, Assert.Single(new CatalogQueries(_database.Connection).GetCandidates(subjectId)).Status);
     }
+
+    [Fact]
+    public void DeleteMany_RemovesOnlySelectedQuestions()
+    {
+        var subjectId = new SubjectRepository(_database.Connection).Add("Biology");
+        var questions = new QuestionRepository(_database.Connection);
+        var progress = new ProgressRepository(_database.Connection);
+
+        var kept = questions.Add(subjectId, "Kept?", null, 0, "A", "B", "C", "D");
+        var first = questions.Add(subjectId, "Drop 1?", null, 0, "A", "B", "C", "D");
+        var second = questions.Add(subjectId, "Drop 2?", null, 0, "A", "B", "C", "D");
+        progress.Save(first, QuestionStatus.Correct, DateTime.UtcNow);
+
+        questions.DeleteMany(new[] { first, second });
+
+        var remaining = new CatalogQueries(_database.Connection).GetCandidates(subjectId);
+        Assert.Equal(kept, Assert.Single(remaining).QuestionId);
+
+        // Tiến độ và lựa chọn của câu đã xoá phải đi theo, không để lại rác mồ côi.
+        Assert.Equal(0, Scalar($"SELECT COUNT(*) FROM AnswerOption WHERE QuestionId IN ({first}, {second});"));
+        Assert.Equal(0, Scalar($"SELECT COUNT(*) FROM QuestionProgress WHERE QuestionId IN ({first}, {second});"));
+    }
+
+    [Fact]
+    public void DeleteMany_Subjects_RemovesTheirQuestionsAndProgress()
+    {
+        var subjects = new SubjectRepository(_database.Connection);
+        var questions = new QuestionRepository(_database.Connection);
+        var progress = new ProgressRepository(_database.Connection);
+
+        var biology = subjects.Add("Biology");
+        var chemistry = subjects.Add("Chemistry");
+        var physics = subjects.Add("Physics");
+        var kept = questions.Add(physics, "Kept?", null, 0, "A", "B", "C", "D");
+        var dropped = questions.Add(biology, "Drop?", null, 0, "A", "B", "C", "D");
+        var alsoDropped = questions.Add(chemistry, "Drop too?", null, 0, "A", "B", "C", "D");
+        progress.Save(dropped, QuestionStatus.Incorrect, DateTime.UtcNow);
+
+        subjects.DeleteMany(new[] { biology, chemistry });
+
+        Assert.Equal(physics, Assert.Single(subjects.List()).SubjectId);
+        var catalog = new CatalogQueries(_database.Connection);
+        Assert.Equal(kept, Assert.Single(catalog.GetCandidates(physics)).QuestionId);
+        Assert.Equal(0, Scalar($"SELECT COUNT(*) FROM Question WHERE SubjectId IN ({biology}, {chemistry});"));
+        Assert.Equal(0, Scalar($"SELECT COUNT(*) FROM QuestionProgress WHERE QuestionId IN ({dropped}, {alsoDropped});"));
+    }
+
+    [Fact]
+    public void ListQuestionIdsBySubjects_ReturnsOnlyMatchingSubjects()
+    {
+        var subjects = new SubjectRepository(_database.Connection);
+        var questions = new QuestionRepository(_database.Connection);
+        var biology = subjects.Add("Biology");
+        var chemistry = subjects.Add("Chemistry");
+        var physics = subjects.Add("Physics");
+        var biologyId = questions.Add(biology, "Bio?", null, 0, "A", "B", "C", "D");
+        questions.Add(chemistry, "Chem?", null, 0, "A", "B", "C", "D");
+        var physicsId = questions.Add(physics, "Phys?", null, 0, "A", "B", "C", "D");
+
+        var catalog = new CatalogQueries(_database.Connection);
+
+        Assert.Equal(new[] { biologyId, physicsId }, catalog.ListQuestionIdsBySubjects(new[] { biology, physics }).OrderBy(id => id));
+        Assert.Empty(catalog.ListQuestionIdsBySubjects(Array.Empty<int>()));
+    }
+
+    private long Scalar(string sql)
+    {
+        using var command = _database.Connection.CreateCommand();
+        command.CommandText = sql;
+        return Convert.ToInt64(command.ExecuteScalar()!);
+    }
 }
