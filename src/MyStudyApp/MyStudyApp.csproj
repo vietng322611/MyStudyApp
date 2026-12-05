@@ -8,6 +8,8 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+    <!-- R2R cắt khởi động nguội/warm ~1.33s -> ~0.96s, đổi lại file publish to hơn ~18 MB. -->
+    <PublishReadyToRun>true</PublishReadyToRun>
   </PropertyGroup>
 
   <ItemGroup>

@@ -16,7 +16,9 @@ public class App : Application
 
     public override void Initialize()
     {
+        StartupClock.Mark("app.initialize begin");
         AvaloniaXamlLoader.Load(this);
+        StartupClock.Mark("app.xaml loaded");
 
         if (MotionSettings.AnimationsEnabled)
         {
@@ -25,12 +27,13 @@ public class App : Application
                 Source = new Uri("avares://MyStudyApp/Styles/Motion.axaml")
             });
         }
+
+        StartupClock.Mark("app.initialize end");
     }
 
     public override void OnFrameworkInitializationCompleted()
     {
-        AppLog.PruneOldFiles();
-        AppLog.Info("Application starting.");
+        StartupClock.Mark("framework init begin");
 
         AppDomain.CurrentDomain.UnhandledException += (_, e) =>
             AppLog.Error("Unhandled domain exception.", e.ExceptionObject as Exception);
@@ -41,15 +44,21 @@ public class App : Application
             e.SetObserved();
         };
 
+        // Dọn log cũ không nằm trên đường khởi động: nó chỉ chạm đĩa mà cửa sổ chưa cần.
+        _ = Task.Run(AppLog.PruneOldFiles);
+
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
             try
             {
                 _services = AppServices.Create();
+                StartupClock.Mark("database ready");
+
                 desktop.MainWindow = new MainWindow
                 {
                     DataContext = new MainWindowViewModel(_services)
                 };
+                StartupClock.Mark("main window built");
             }
             catch (Exception ex)
             {
@@ -69,6 +78,7 @@ public class App : Application
         }
 
         base.OnFrameworkInitializationCompleted();
+        StartupClock.Mark("framework init end");
     }
 
     private void ShowError(Exception ex)
