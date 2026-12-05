@@ -1,4 +1,6 @@
 using Avalonia;
+using Avalonia.Logging;
+using MyStudyApp.Services;
 
 namespace MyStudyApp;
 
@@ -9,6 +11,8 @@ internal static class Program
     {
         AppBuilder.Configure<App>()
             .UsePlatformDetect()
+            .LogToTrace()
+            .AfterSetup(_ => Logger.Sink = AvaloniaLogSink.Instance)
             .StartWithClassicDesktopLifetime(args);
     }
 }
