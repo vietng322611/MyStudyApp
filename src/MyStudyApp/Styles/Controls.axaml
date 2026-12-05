@@ -237,6 +237,12 @@
   <Style Selector="Border.badge.incorrect > TextBlock">
     <Setter Property="Foreground" Value="{DynamicResource IncorrectText}" />
   </Style>
+  <Style Selector="Border.badge.accent">
+    <Setter Property="Background" Value="{DynamicResource AccentSurface}" />
+  </Style>
+  <Style Selector="Border.badge.accent > TextBlock">
+    <Setter Property="Foreground" Value="{DynamicResource Accent}" />
+  </Style>
 
   <!-- ============ Segmented control ============ -->
   <Style Selector="Border.segment">

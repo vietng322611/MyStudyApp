@@ -16,6 +16,9 @@ public sealed class ImportDestinationRow
 
     public bool IsNew { get; }
 
+    /// <summary>Dùng cho class binding: dòng này sẽ tái sử dụng môn đã có.</summary>
+    public bool IsExisting => !IsNew;
+
     public string ActionText => IsNew ? "New subject" : "Existing subject";
 
     public string CountText => QuestionCount == 1 ? "1 question" : $"{QuestionCount} questions";
