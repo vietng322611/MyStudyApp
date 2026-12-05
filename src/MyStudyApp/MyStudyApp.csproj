@@ -6,11 +6,19 @@
     <UseAvalonia>true</UseAvalonia>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
   </PropertyGroup>
 
   <ItemGroup>
     <PackageReference Include="Avalonia" Version="11.0.0" />
     <PackageReference Include="Avalonia.Desktop" Version="11.0.0" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="11.0.0" />
+    <PackageReference Include="Avalonia.Controls.DataGrid" Version="11.0.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\MyStudyApp.Core\MyStudyApp.Core.csproj" />
+    <ProjectReference Include="..\MyStudyApp.Data\MyStudyApp.Data.csproj" />
   </ItemGroup>
 
 </Project>

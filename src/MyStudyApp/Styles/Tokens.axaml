@@ -1,0 +1,60 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="using:System">
+
+  <!-- Surfaces -->
+  <SolidColorBrush x:Key="Canvas" Color="#F7F6F3" />
+  <SolidColorBrush x:Key="Surface" Color="#FFFFFF" />
+  <SolidColorBrush x:Key="SurfaceMuted" Color="#FBFAF8" />
+  <SolidColorBrush x:Key="SurfaceSunken" Color="#F2F0EC" />
+
+  <!-- Borders -->
+  <SolidColorBrush x:Key="BorderSubtle" Color="#E7E5E1" />
+  <SolidColorBrush x:Key="BorderStrong" Color="#D5D2CB" />
+
+  <!-- Text -->
+  <SolidColorBrush x:Key="TextPrimary" Color="#1C1B19" />
+  <SolidColorBrush x:Key="TextSecondary" Color="#6B6863" />
+  <SolidColorBrush x:Key="TextTertiary" Color="#9A968F" />
+
+  <!-- Accent -->
+  <SolidColorBrush x:Key="Accent" Color="#1F6C9F" />
+  <SolidColorBrush x:Key="AccentHover" Color="#19587F" />
+  <SolidColorBrush x:Key="AccentSurface" Color="#E1F3FE" />
+
+  <!-- Correct -->
+  <SolidColorBrush x:Key="CorrectSurface" Color="#EDF3EC" />
+  <SolidColorBrush x:Key="CorrectBorder" Color="#7FA37F" />
+  <SolidColorBrush x:Key="CorrectText" Color="#346538" />
+
+  <!-- Incorrect -->
+  <SolidColorBrush x:Key="IncorrectSurface" Color="#FDEBEC" />
+  <SolidColorBrush x:Key="IncorrectBorder" Color="#C98A8A" />
+  <SolidColorBrush x:Key="IncorrectText" Color="#9F2F2D" />
+
+  <!-- Warning -->
+  <SolidColorBrush x:Key="WarningSurface" Color="#FBF3DB" />
+  <SolidColorBrush x:Key="WarningText" Color="#956400" />
+
+  <!-- Overlay -->
+  <SolidColorBrush x:Key="Overlay" Color="#1C1B19" Opacity="0.5" />
+
+  <!-- Font sizes -->
+  <sys:Double x:Key="FontSize.Caption">12</sys:Double>
+  <sys:Double x:Key="FontSize.Small">13</sys:Double>
+  <sys:Double x:Key="FontSize.Body">14</sys:Double>
+  <sys:Double x:Key="FontSize.Subtitle">16</sys:Double>
+  <sys:Double x:Key="FontSize.Title">20</sys:Double>
+  <sys:Double x:Key="FontSize.Display">28</sys:Double>
+  <sys:Double x:Key="FontSize.Metric">48</sys:Double>
+
+  <!-- Layout -->
+  <sys:Double x:Key="Window.MinWidth">900</sys:Double>
+  <sys:Double x:Key="Window.MinHeight">600</sys:Double>
+  <sys:Double x:Key="Content.MaxWidth">1040</sys:Double>
+  <sys:Double x:Key="Content.ColumnWidth">720</sys:Double>
+
+  <FontFamily x:Key="AppFont">Segoe UI Variable Text, Segoe UI, Inter, Arial</FontFamily>
+  <FontFamily x:Key="MonoFont">Cascadia Mono, Consolas, Courier New</FontFamily>
+
+</ResourceDictionary>

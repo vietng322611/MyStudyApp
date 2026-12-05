@@ -1,0 +1,31 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+  <!--
+    Icon set: đường dẫn vector 24×24, stroke 1.5–2, cùng một family (Lucide 0.3xx).
+    Dùng qua <Path Data="{DynamicResource Icon.X}" Stretch="Uniform" />.
+    Không dùng emoji/ký tự Unicode làm icon.
+  -->
+
+  <!-- Kính lúp -->
+  <StreamGeometry x:Key="Icon.Search">M11,3 C15.418,3 19,6.582 19,11 C19,15.418 15.418,19 11,19 C6.582,19 3,15.418 3,11 C3,6.582 6.582,3 11,3 Z M16.65,16.65 L21,21</StreamGeometry>
+
+  <!-- Dấu x -->
+  <StreamGeometry x:Key="Icon.Close">M18,6 L6,18 M6,6 L18,18</StreamGeometry>
+
+  <!-- Dấu check -->
+  <StreamGeometry x:Key="Icon.Check">M20,6 L9,17 L4,12</StreamGeometry>
+
+  <!-- Dấu trừ -->
+  <StreamGeometry x:Key="Icon.Minus">M3,12 L21,12</StreamGeometry>
+
+  <!-- Dấu cộng -->
+  <StreamGeometry x:Key="Icon.Plus">M3,12 L21,12 M12,3 L12,21</StreamGeometry>
+
+  <!-- Chấm than trong vòng tròn -->
+  <StreamGeometry x:Key="Icon.Info">M11,3 C15.418,3 19,6.582 19,11 C19,15.418 15.418,19 11,19 C6.582,19 3,15.418 3,11 C3,6.582 6.582,3 11,3 Z M12,7 L12,13 M12,16 L12,16.5</StreamGeometry>
+
+  <!-- Ba chấm ngang (menu phụ) -->
+  <StreamGeometry x:Key="Icon.More">M5,12 L5.5,12 M12,12 L12.5,12 M19,12 L19.5,12</StreamGeometry>
+
+</ResourceDictionary>
