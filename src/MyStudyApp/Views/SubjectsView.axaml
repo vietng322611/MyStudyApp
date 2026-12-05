@@ -128,9 +128,14 @@
                               IsVisible="{Binding HasNoQuestions}"
                               Command="{Binding $parent[ItemsControl].DataContext.AddQuestionsCommand}"
                               CommandParameter="{Binding}" />
+                      <!-- Nút 14x14 stroke mờ cũ gần như vô hình; ba chấm 3px đặc mới đọc được. -->
                       <Button Grid.Column="1" Classes="iconButton" Margin="8,0,0,0"
-                              VerticalAlignment="Center" ToolTip.Tip="More">
-                        <Path Classes="icon muted" Data="{DynamicResource Icon.More}" />
+                              VerticalAlignment="Center" ToolTip.Tip="Rename or delete">
+                        <StackPanel Orientation="Horizontal" Spacing="3" VerticalAlignment="Center">
+                          <Ellipse Width="3" Height="3" Fill="{DynamicResource TextSecondary}" />
+                          <Ellipse Width="3" Height="3" Fill="{DynamicResource TextSecondary}" />
+                          <Ellipse Width="3" Height="3" Fill="{DynamicResource TextSecondary}" />
+                        </StackPanel>
                         <Button.Flyout>
                           <MenuFlyout Placement="BottomEdgeAlignedRight">
                             <MenuItem Header="Rename" Command="{Binding RenameCommand}" />
