@@ -114,7 +114,8 @@
 
       <Border DockPanel.Dock="Bottom" Height="64" Background="{DynamicResource Surface}"
               BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="0,1,0,0" Padding="32,0">
-        <Grid ColumnDefinitions="*,Auto" MaxWidth="{DynamicResource Content.ColumnWidth}" HorizontalAlignment="Center">
+        <Grid x:Name="FooterBar" ColumnDefinitions="*,Auto"
+              MaxWidth="{DynamicResource Content.ColumnWidth}" HorizontalAlignment="Stretch">
           <TextBlock Grid.Column="0" VerticalAlignment="Center" Classes="caption"
                      Text="Select an option" IsVisible="{Binding ShowSelectHelper}" />
           <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center"
@@ -137,7 +138,7 @@
       </Border>
 
       <ScrollViewer Classes="page">
-        <StackPanel MaxWidth="{DynamicResource Content.ColumnWidth}" HorizontalAlignment="Center" Spacing="16">
+        <StackPanel MaxWidth="{DynamicResource Content.ColumnWidth}" HorizontalAlignment="Stretch" Spacing="16">
 
           <TextBlock x:Name="QuestionText" Text="{Binding QuestionText}" FontSize="{DynamicResource FontSize.Subtitle}"
                      FontWeight="SemiBold" MaxWidth="{DynamicResource Content.ColumnWidth}" Margin="0,8,0,8" />
@@ -180,10 +181,10 @@
             </ItemsControl.ItemTemplate>
           </ItemsControl>
 
-          <Border Classes="panel" Padding="16" IsVisible="{Binding HasExplanation}">
-            <StackPanel Spacing="6">
+          <Border Classes="panel" Padding="16,14" IsVisible="{Binding HasExplanation}">
+            <StackPanel Spacing="4">
               <TextBlock Classes="caption" Text="Explanation" />
-              <TextBlock Text="{Binding Explanation}" MaxWidth="620" />
+              <TextBlock Text="{Binding Explanation}" />
             </StackPanel>
           </Border>
 
@@ -193,7 +194,7 @@
 
     <!-- SUMMARY -->
     <ScrollViewer Classes="page" IsVisible="{Binding IsSummary}">
-      <StackPanel MaxWidth="640" HorizontalAlignment="Center" Spacing="20" VerticalAlignment="Top">
+      <StackPanel MaxWidth="640" HorizontalAlignment="Stretch" Spacing="20" VerticalAlignment="Top">
 
         <TextBlock Classes="pageTitle" Text="Session complete" HorizontalAlignment="Left" />
 
