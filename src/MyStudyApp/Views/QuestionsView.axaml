@@ -64,8 +64,9 @@
                   BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="0,0,0,1">
             <Grid ColumnDefinitions="*,120,140" Margin="16,0" VerticalAlignment="Center">
               <TextBlock Grid.Column="0" Classes="caption" Text="QUESTION" VerticalAlignment="Center" />
-              <TextBlock Grid.Column="1" Classes="caption" Text="STATUS" VerticalAlignment="Center" />
-              <TextBlock Grid.Column="2" Classes="caption" Text="ACTIONS" TextAlignment="Right"
+              <TextBlock Grid.Column="1" Classes="caption" Text="STATUS" TextAlignment="Center"
+                         VerticalAlignment="Center" />
+              <TextBlock Grid.Column="2" Classes="caption" Text="ACTIONS" TextAlignment="Center"
                          VerticalAlignment="Center" />
             </Grid>
           </Border>
@@ -84,19 +85,21 @@
 
                     <Border Grid.Column="1" Classes="badge" Classes.correct="{Binding IsCorrect}"
                             Classes.incorrect="{Binding IsIncorrect}" IsVisible="{Binding HasStatusBadge}"
-                            HorizontalAlignment="Left" VerticalAlignment="Center">
+                            HorizontalAlignment="Center" VerticalAlignment="Center">
                       <TextBlock Text="{Binding StatusText}" />
                     </Border>
                     <TextBlock Grid.Column="1" Classes="tertiary" Text="Not studied"
                                IsVisible="{Binding IsUnanswered}" VerticalAlignment="Center"
-                               FontSize="{DynamicResource FontSize.Small}" />
+                               HorizontalAlignment="Center" FontSize="{DynamicResource FontSize.Small}" />
 
-                    <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4"
-                                HorizontalAlignment="Right" VerticalAlignment="Center">
-                      <Button Classes="ghost" Content="Edit" MinWidth="56" Height="28" Padding="8,0"
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6"
+                                HorizontalAlignment="Center" VerticalAlignment="Center">
+                      <Button Classes="secondary" Content="Edit" Height="28" MinWidth="56"
+                              Padding="10,0" FontSize="{DynamicResource FontSize.Small}"
                               Command="{Binding $parent[ItemsControl].DataContext.EditCommand}"
                               CommandParameter="{Binding}" />
-                      <Button Classes="ghost" Content="Delete" MinWidth="60" Height="28" Padding="8,0"
+                      <Button Classes="secondary" Content="Delete" Height="28" MinWidth="64"
+                              Padding="10,0" FontSize="{DynamicResource FontSize.Small}"
                               Foreground="{DynamicResource IncorrectText}"
                               Command="{Binding $parent[ItemsControl].DataContext.DeleteCommand}"
                               CommandParameter="{Binding}" />
