@@ -8,11 +8,11 @@
     <!-- Footer: one line summary, not a widget -->
     <Border DockPanel.Dock="Bottom" Padding="32,8,32,16" IsVisible="{Binding !IsEmpty}">
       <TextBlock Classes="tertiary" FontSize="{DynamicResource FontSize.Small}" Text="{Binding Footer}"
-                 MaxWidth="{DynamicResource Content.MaxWidth}" HorizontalAlignment="Center" />
+                 MaxWidth="{DynamicResource Content.MaxWidth}" HorizontalAlignment="Stretch" />
     </Border>
 
     <ScrollViewer Classes="page">
-    <StackPanel MaxWidth="{DynamicResource Content.MaxWidth}" HorizontalAlignment="Center" Spacing="16">
+    <StackPanel MaxWidth="{DynamicResource Content.MaxWidth}" HorizontalAlignment="Stretch" Spacing="16">
 
       <Grid ColumnDefinitions="*,Auto" Classes="pageHeader">
         <StackPanel Grid.Column="0" Spacing="2">
@@ -34,7 +34,7 @@
                      Watermark="e.g. Networking" />
             <Button Grid.Column="1" Classes="primary" Content="Create" Margin="8,0,0,0"
                     Command="{Binding CreateSubjectCommand}" IsEnabled="{Binding !IsCreating}" />
-            <Button Grid.Column="2" Classes="ghost" Content="Cancel" Margin="8,0,0,0"
+            <Button Grid.Column="2" Classes="danger" Content="Cancel" Margin="8,0,0,0"
                     Command="{Binding CloseCreateFormCommand}" />
           </Grid>
           <TextBlock Classes="error" Text="{Binding NewSubjectError}"
@@ -50,7 +50,7 @@
             <TextBox Grid.Column="0" x:Name="RenameBox" Text="{Binding RenameText}" Watermark="Subject name" />
             <Button Grid.Column="1" Classes="primary" Content="Save" Margin="8,0,0,0"
                     Command="{Binding CommitRenameCommand}" />
-            <Button Grid.Column="2" Classes="ghost" Content="Cancel" Margin="8,0,0,0"
+            <Button Grid.Column="2" Classes="danger" Content="Cancel" Margin="8,0,0,0"
                     Command="{Binding CancelRenameCommand}" />
           </Grid>
           <TextBlock Classes="error" Text="{Binding RenameError}"
@@ -64,7 +64,7 @@
           <TextBlock Grid.Column="0" Text="{Binding DeleteMessage}" VerticalAlignment="Center" />
           <Button Grid.Column="1" Classes="danger" Content="Delete" Margin="12,0,0,0"
                   Command="{Binding ConfirmDeleteCommand}" />
-          <Button Grid.Column="2" Classes="ghost" Content="Cancel" Margin="8,0,0,0"
+          <Button Grid.Column="2" Classes="secondary" Content="Cancel" Margin="8,0,0,0"
                   Command="{Binding CancelDeleteCommand}" />
         </Grid>
       </Border>
@@ -91,12 +91,12 @@
         <StackPanel>
           <Border Height="36" Background="{DynamicResource SurfaceMuted}"
                   CornerRadius="9,9,0,0" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="0,0,0,1">
-            <Grid ColumnDefinitions="*,96,96,96,132" Margin="16,0" VerticalAlignment="Center">
+            <Grid ColumnDefinitions="*,96,96,96,168" Margin="16,0" VerticalAlignment="Center">
               <TextBlock Grid.Column="0" Classes="caption" Text="SUBJECT" VerticalAlignment="Center" />
-              <TextBlock Grid.Column="1" Classes="caption" Text="CORRECT" TextAlignment="Right" VerticalAlignment="Center" />
-              <TextBlock Grid.Column="2" Classes="caption" Text="INCORRECT" TextAlignment="Right" VerticalAlignment="Center" />
-              <TextBlock Grid.Column="3" Classes="caption" Text="TOTAL" TextAlignment="Right" VerticalAlignment="Center" />
-              <TextBlock Grid.Column="4" Classes="caption" Text="" VerticalAlignment="Center" />
+              <TextBlock Grid.Column="1" Classes="caption" Text="CORRECT" TextAlignment="Center" VerticalAlignment="Center" />
+              <TextBlock Grid.Column="2" Classes="caption" Text="INCORRECT" TextAlignment="Center" VerticalAlignment="Center" />
+              <TextBlock Grid.Column="3" Classes="caption" Text="TOTAL" TextAlignment="Center" VerticalAlignment="Center" />
+              <TextBlock Grid.Column="4" Classes="caption" Text="ACTIONS" TextAlignment="Center" VerticalAlignment="Center" />
             </Grid>
           </Border>
 
@@ -105,23 +105,27 @@
               <DataTemplate x:DataType="vm:SubjectRowViewModel">
                 <Border Classes="row" Padding="16,0"
                         BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="0,0,0,1">
-                  <Grid ColumnDefinitions="*,96,96,96,132" VerticalAlignment="Center" Height="56">
+                  <Grid ColumnDefinitions="*,96,96,96,168" VerticalAlignment="Center" Height="56">
                     <TextBlock Grid.Column="0" Text="{Binding Name}" VerticalAlignment="Center"
                                TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" Margin="0,0,12,0" />
                     <TextBlock Grid.Column="1" Classes="mono" Text="{Binding CorrectText}"
-                               TextAlignment="Right" VerticalAlignment="Center" />
+                               TextAlignment="Center" VerticalAlignment="Center" />
                     <TextBlock Grid.Column="2" Classes="mono" Text="{Binding IncorrectText}"
-                               TextAlignment="Right" VerticalAlignment="Center" />
+                               TextAlignment="Center" VerticalAlignment="Center" />
                     <TextBlock Grid.Column="3" Classes="mono" Text="{Binding TotalText}"
-                               TextAlignment="Right" VerticalAlignment="Center" />
+                               TextAlignment="Center" VerticalAlignment="Center" />
 
                     <Grid Grid.Column="4" ColumnDefinitions="*,Auto">
-                      <Button Grid.Column="0" Classes="link" Content="Study" HorizontalAlignment="Right"
-                              VerticalAlignment="Center" IsVisible="{Binding HasQuestions}"
+                      <Button Grid.Column="0" Classes="primary" Content="Study"
+                              Padding="14,6" FontSize="{DynamicResource FontSize.Small}"
+                              HorizontalAlignment="Right" VerticalAlignment="Center"
+                              IsVisible="{Binding HasQuestions}"
                               Command="{Binding $parent[ItemsControl].DataContext.StudyCommand}"
                               CommandParameter="{Binding}" />
-                      <Button Grid.Column="0" Classes="link" Content="Add questions" HorizontalAlignment="Right"
-                              VerticalAlignment="Center" IsVisible="{Binding HasNoQuestions}"
+                      <Button Grid.Column="0" Classes="primary" Content="Add questions"
+                              Padding="14,6" FontSize="{DynamicResource FontSize.Small}"
+                              HorizontalAlignment="Right" VerticalAlignment="Center"
+                              IsVisible="{Binding HasNoQuestions}"
                               Command="{Binding $parent[ItemsControl].DataContext.AddQuestionsCommand}"
                               CommandParameter="{Binding}" />
                       <Button Grid.Column="1" Classes="iconButton" Margin="8,0,0,0"
