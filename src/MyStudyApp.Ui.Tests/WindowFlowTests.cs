@@ -1,6 +1,10 @@
+using Avalonia;
+using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
+using Avalonia.VisualTree;
 using MyStudyApp.Automation;
+using MyStudyApp.ViewModels;
 using Xunit;
 
 namespace MyStudyApp.Ui.Tests;
@@ -276,5 +280,69 @@ public sealed class WindowFlowTests
         using var driver = SceneDriver.Boot(s => SeedData.CreateBiology(s));
         var steps = Walkthrough.Run(driver);
         Assert.Equal(Walkthrough.All.Count, steps.Count);
+    }
+
+    // Hồi quy: MaxWidth + HorizontalAlignment="Center" làm Grid co về đúng kích thước
+    // nội dung, cột "*" sập về 0 và nút Next đè lên nhãn Correct/Incorrect.
+    [AvaloniaFact]
+    public void Study_footer_keeps_feedback_and_action_button_apart()
+    {
+        using var driver = SceneDriver.Boot(s => SeedData.CreateBiology(s));
+        var subject = driver.Services.Subjects.List()[0];
+
+        driver.Shell.ShowStudy(subject.SubjectId, subject.Name);
+        driver.Drain();
+        driver.Click("StartButton");
+
+        // Trả lời để footer hiện nhãn Correct/Incorrect cạnh nút Next.
+        driver.SendKey(Key.D1);
+        var study = (ViewModels.StudyViewModel)driver.Shell.CurrentPage;
+        Assert.NotNull(study.SelectedOptionId);
+        driver.Click("CheckButton");
+        Assert.True(study.ShowCorrectFeedback || study.ShowIncorrectFeedback);
+
+        var footer = driver.Find<Grid>("FooterBar");
+        var next = driver.Find<Button>("NextButton");
+
+        Assert.True(footer.Bounds.Width > 600,
+            $"Footer phải giãn hết bề ngang nội dung, thực tế {footer.Bounds.Width}.");
+
+        var nextLeft = next.TranslatePoint(new Point(0, 0), footer)!.Value.X;
+        Assert.True(nextLeft > footer.Bounds.Width / 2,
+            $"Nút Next phải nằm ở nửa phải footer, thực tế x={nextLeft} trên {footer.Bounds.Width}.");
+    }
+
+    // Hồi quy: StudyView tự vẽ top bar riêng. Nếu top bar của shell vẫn hiện thì màn
+    // Study có hai thanh chồng nhau, đúng lỗi người dùng báo.
+    [AvaloniaFact]
+    public void Study_hides_the_shell_top_bar()
+    {
+        using var driver = SceneDriver.Boot(s => SeedData.CreateBiology(s));
+        var subject = driver.Services.Subjects.List()[0];
+
+        Assert.True(driver.Shell.IsShellBarVisible, "Ngoài Study thì top bar của shell phải hiện.");
+        Assert.True(driver.Find<Button>("SubjectsTabButton").IsEffectivelyVisible);
+
+        driver.Shell.ShowStudy(subject.SubjectId, subject.Name);
+        driver.Drain();
+
+        // Setup là dialog phủ lên app: shell bar phải còn, nếu không phía trên scrim
+        // sẽ là một dải xám trơn và mất hẳn chrome của ứng dụng.
+        Assert.True(driver.Shell.IsShellBarVisible, "Màn Setup của Study phải giữ top bar của shell.");
+        Assert.True(driver.Find<Button>("SubjectsTabButton").IsEffectivelyVisible,
+            "Dialog Setup phải nằm trên ứng dụng còn nguyên top bar.");
+
+        var study = (StudyViewModel)driver.Shell.CurrentPage;
+        study.StartCommand.Execute(null);
+        driver.Drain();
+
+        Assert.False(driver.Shell.IsShellBarVisible, "Vào phiên làm bài phải ẩn top bar của shell.");
+        Assert.False(driver.Find<Button>("SubjectsTabButton").IsEffectivelyVisible,
+            "Ba tab không được hiện trong phiên Study.");
+
+        driver.Shell.ShowSubjects();
+        driver.Drain();
+        Assert.True(driver.Find<Button>("SubjectsTabButton").IsEffectivelyVisible,
+            "Rời Study phải trả lại top bar của shell.");
     }
 }
