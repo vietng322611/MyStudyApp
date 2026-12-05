@@ -25,7 +25,11 @@ public sealed class QuestionRepository
             command.Parameters.AddWithValue("@explanation", (object?)explanation ?? DBNull.Value);
             command.Parameters.AddWithValue("@now", DateTime.UtcNow.ToString("O"));
             command.ExecuteNonQuery();
-            var questionId = Convert.ToInt32(command.ExecuteScalar()!);
+
+            using var idCommand = _connection.CreateCommand();
+            idCommand.Transaction = transaction;
+            idCommand.CommandText = "SELECT last_insert_rowid();";
+            var questionId = Convert.ToInt32(idCommand.ExecuteScalar()!);
 
             using var optionCommand = _connection.CreateCommand();
             optionCommand.Transaction = transaction;

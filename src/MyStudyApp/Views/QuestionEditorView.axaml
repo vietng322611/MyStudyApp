@@ -1,0 +1,116 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:MyStudyApp.ViewModels"
+             xmlns:models="using:MyStudyApp.Core.Models"
+             x:Class="MyStudyApp.Views.QuestionEditorView"
+             x:DataType="vm:QuestionEditorViewModel">
+
+  <DockPanel>
+    <Border DockPanel.Dock="Top" Padding="32,28,32,16">
+      <StackPanel MaxWidth="840" HorizontalAlignment="Center" Spacing="10">
+        <TextBlock Classes="caption" Text="{Binding Breadcrumb}" />
+        <TextBlock Classes="pageTitle" Text="{Binding Title}" />
+      </StackPanel>
+    </Border>
+
+    <Border DockPanel.Dock="Bottom" Padding="32,12,32,24">
+      <Grid ColumnDefinitions="*,Auto" MaxWidth="840" HorizontalAlignment="Center">
+        <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
+          <TextBlock Classes="secondary" FontSize="{DynamicResource FontSize.Small}"
+                     Text="Changing the correct answer resets this question's progress."
+                     IsVisible="{Binding ShowProgressResetNote}" />
+          <TextBlock Classes="caption" Text="Fields are validated inline before saving." />
+        </StackPanel>
+        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
+          <Button Classes="ghost" Content="Cancel" Command="{Binding CancelCommand}" />
+          <Button Classes="primary" Content="Save question" Command="{Binding SaveCommand}" />
+        </StackPanel>
+      </Grid>
+    </Border>
+
+    <ScrollViewer Classes="page">
+      <StackPanel MaxWidth="840" HorizontalAlignment="Center" Spacing="20">
+
+        <Border Classes="inlineMessage error"
+                IsVisible="{Binding GeneralError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+          <TextBlock Text="{Binding GeneralError}" />
+        </Border>
+
+        <StackPanel Spacing="6">
+          <TextBlock Classes="sectionTitle" Text="Subject" />
+          <ComboBox x:Name="SubjectPicker" ItemsSource="{Binding Subjects}" SelectedValue="{Binding SubjectId}"
+                    SelectedValueBinding="{Binding SubjectId}" HorizontalAlignment="Stretch">
+            <ComboBox.ItemTemplate>
+              <DataTemplate x:DataType="models:Subject">
+                <TextBlock Text="{Binding Name}" />
+              </DataTemplate>
+            </ComboBox.ItemTemplate>
+          </ComboBox>
+        </StackPanel>
+
+        <StackPanel Spacing="6">
+          <TextBlock Classes="sectionTitle" Text="Question" />
+          <TextBox x:Name="QuestionContentBox" Text="{Binding Content}" AcceptsReturn="True" TextWrapping="Wrap"
+                   MinHeight="90" Watermark="Which organ produces insulin?" />
+          <TextBlock Classes="caption" Text="{Binding ContentCounter}"
+                     Classes.incorrectText="{Binding ContentTooLong}" />
+          <TextBlock Classes="error" Text="{Binding ContentError}"
+                     IsVisible="{Binding ContentError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+        </StackPanel>
+
+        <StackPanel Spacing="8">
+          <Grid ColumnDefinitions="*,Auto">
+            <TextBlock Grid.Column="0" Classes="sectionTitle" Text="Options" />
+            <TextBlock Grid.Column="1" Classes="caption" Text="Correct answer" VerticalAlignment="Center" />
+          </Grid>
+
+          <ItemsControl x:Name="OptionRows" ItemsSource="{Binding OptionRows}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:OptionEditorRow">
+                <StackPanel Spacing="4" Margin="0,0,0,8">
+                  <Border Classes="optionRow" Classes.selected="{Binding IsCorrect}">
+                    <Grid ColumnDefinitions="2,26,*,132">
+                      <Border Grid.Column="0" Background="{DynamicResource Accent}" CornerRadius="2"
+                              IsVisible="{Binding IsCorrect}" />
+                      <TextBlock Grid.Column="1" Classes="mono tertiary" Text="{Binding Letter}"
+                                 VerticalAlignment="Center" />
+                      <TextBox Grid.Column="2" Text="{Binding Content}" Watermark="Option text"
+                               VerticalAlignment="Center" />
+                      <RadioButton Grid.Column="3" GroupName="CorrectOption"
+                                   IsChecked="{Binding IsCorrect, Mode=OneWay}"
+                                   Content="{Binding Letter}" HorizontalAlignment="Right"
+                                   VerticalAlignment="Center"
+                                   Command="{Binding $parent[ItemsControl].DataContext.SetCorrectCommand}"
+                                   CommandParameter="{Binding Index}" />
+                    </Grid>
+                  </Border>
+                  <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock Grid.Column="0" Classes="error" Text="{Binding Error}"
+                               IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                    <TextBlock Grid.Column="1" Classes="caption" Text="{Binding Counter}" />
+                  </Grid>
+                </StackPanel>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+
+          <TextBlock Classes="error" Text="{Binding OptionsError}"
+                     IsVisible="{Binding OptionsError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+          <TextBlock Classes="error" Text="{Binding CorrectOptionError}"
+                     IsVisible="{Binding CorrectOptionError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+        </StackPanel>
+
+        <StackPanel Spacing="6">
+          <TextBlock Classes="sectionTitle" Text="Explanation" />
+          <TextBox x:Name="ExplanationBox" Text="{Binding Explanation}" AcceptsReturn="True" TextWrapping="Wrap"
+                   MinHeight="90" Watermark="Optional, shown after answering" />
+          <TextBlock Classes="caption" Text="{Binding ExplanationCounter}" />
+          <TextBlock Classes="error" Text="{Binding ExplanationError}"
+                     IsVisible="{Binding ExplanationError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+        </StackPanel>
+
+      </StackPanel>
+    </ScrollViewer>
+  </DockPanel>
+
+</UserControl>

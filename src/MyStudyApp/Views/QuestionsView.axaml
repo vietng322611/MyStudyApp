@@ -1,0 +1,114 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:MyStudyApp.ViewModels"
+             xmlns:models="using:MyStudyApp.Core.Models"
+             x:Class="MyStudyApp.Views.QuestionsView"
+             x:DataType="vm:QuestionsViewModel">
+
+  <DockPanel>
+    <!-- Header -->
+    <Border DockPanel.Dock="Top" Padding="32,28,32,16">
+      <Grid ColumnDefinitions="*,Auto" MaxWidth="{DynamicResource Content.MaxWidth}" HorizontalAlignment="Stretch">
+        <StackPanel Grid.Column="0" Spacing="2">
+          <TextBlock Classes="pageTitle" Text="Questions" />
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <TextBlock Classes="secondary" FontSize="{DynamicResource FontSize.Small}"
+                       Text="{Binding RowSummary}" VerticalAlignment="Center" />
+            <Border Width="1" Height="12" Background="{DynamicResource BorderStrong}" VerticalAlignment="Center" />
+            <ComboBox Grid.Column="0" x:Name="SubjectSwitcher" MinWidth="160" MaxWidth="220"
+                      ItemsSource="{Binding SubjectOptions}" SelectedItem="{Binding SelectedSubjectOption}"
+                      Background="{DynamicResource Surface}" VerticalAlignment="Center" />
+          </StackPanel>
+        </StackPanel>
+        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+          <Button Classes="secondary" Content="Import" Command="{Binding ImportCommand}" />
+          <Button Classes="primary" Content="New question" Command="{Binding NewQuestionCommand}" />
+        </StackPanel>
+      </Grid>
+    </Border>
+
+    <!-- Search -->
+    <Border DockPanel.Dock="Top" Padding="32,0,32,16">
+      <Grid ColumnDefinitions="Auto,*" MaxWidth="{DynamicResource Content.MaxWidth}" HorizontalAlignment="Stretch">
+        <Grid Grid.Column="1" ColumnDefinitions="Auto,*,Auto" MaxWidth="360" HorizontalAlignment="Left">
+          <Path Grid.Column="0" Classes="icon muted" Data="{DynamicResource Icon.Search}"
+                Width="14" Height="14" Margin="10,0,6,0" />
+          <TextBox Grid.Column="1" x:Name="SearchBox" Text="{Binding SearchText}" Watermark="Search questions"
+                   BorderThickness="0" Background="Transparent" Padding="0" />
+          <Button Grid.Column="2" Classes="iconButton" IsVisible="{Binding HasSearch}"
+                  Command="{Binding ClearSearchCommand}" ToolTip.Tip="Clear search">
+            <Path Classes="icon muted" Data="{DynamicResource Icon.Close}" />
+          </Button>
+        </Grid>
+      </Grid>
+    </Border>
+
+    <!-- Empty -->
+    <StackPanel DockPanel.Dock="Top" Classes="emptyState" IsVisible="{Binding IsEmpty}" MaxWidth="360">
+      <TextBlock Classes="sectionTitle" Text="{Binding EmptyTitle}" HorizontalAlignment="Center" />
+      <TextBlock Classes="secondary" HorizontalAlignment="Center" TextAlignment="Center"
+                 Text="{Binding EmptyMessage}" />
+      <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center" Margin="0,8,0,0">
+        <Button Classes="secondary" Content="Clear search" IsVisible="{Binding HasSearch}"
+                Command="{Binding ClearSearchCommand}" />
+        <Button Classes="primary" Content="New question" IsVisible="{Binding !HasSearch}"
+                Command="{Binding NewQuestionCommand}" />
+      </StackPanel>
+    </StackPanel>
+
+    <!-- List -->
+    <ScrollViewer Classes="page" IsVisible="{Binding !IsEmpty}">
+      <Border Classes="panel" MaxWidth="{DynamicResource Content.MaxWidth}" HorizontalAlignment="Stretch">
+        <StackPanel>
+          <Border Height="36" Background="{DynamicResource SurfaceMuted}" CornerRadius="9,9,0,0"
+                  BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="0,0,0,1">
+            <Grid ColumnDefinitions="*,120,140" Margin="16,0" VerticalAlignment="Center">
+              <TextBlock Grid.Column="0" Classes="caption" Text="QUESTION" VerticalAlignment="Center" />
+              <TextBlock Grid.Column="1" Classes="caption" Text="STATUS" VerticalAlignment="Center" />
+              <TextBlock Grid.Column="2" Classes="caption" Text="ACTIONS" TextAlignment="Right"
+                         VerticalAlignment="Center" />
+            </Grid>
+          </Border>
+
+          <ItemsControl x:Name="QuestionRows" ItemsSource="{Binding Questions}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="models:QuestionListItem">
+                <Border Classes="row" Padding="16,0"
+                        BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="0,0,0,1">
+                  <Grid ColumnDefinitions="*,120,140" VerticalAlignment="Center" MinHeight="56">
+                    <StackPanel Grid.Column="0" Spacing="2" Margin="0,0,12,0" VerticalAlignment="Center">
+                      <TextBlock Text="{Binding Content}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
+                      <TextBlock Classes="caption" Text="{Binding CorrectSummary}"
+                                 TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
+                    </StackPanel>
+
+                    <Border Grid.Column="1" Classes="badge" Classes.correct="{Binding IsCorrect}"
+                            Classes.incorrect="{Binding IsIncorrect}" IsVisible="{Binding HasStatusBadge}"
+                            HorizontalAlignment="Left" VerticalAlignment="Center">
+                      <TextBlock Text="{Binding StatusText}" />
+                    </Border>
+                    <TextBlock Grid.Column="1" Classes="tertiary" Text="Not studied"
+                               IsVisible="{Binding IsUnanswered}" VerticalAlignment="Center"
+                               FontSize="{DynamicResource FontSize.Small}" />
+
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4"
+                                HorizontalAlignment="Right" VerticalAlignment="Center">
+                      <Button Classes="ghost" Content="Edit" MinWidth="56" Height="28" Padding="8,0"
+                              Command="{Binding $parent[ItemsControl].DataContext.EditCommand}"
+                              CommandParameter="{Binding}" />
+                      <Button Classes="ghost" Content="Delete" MinWidth="60" Height="28" Padding="8,0"
+                              Foreground="{DynamicResource IncorrectText}"
+                              Command="{Binding $parent[ItemsControl].DataContext.DeleteCommand}"
+                              CommandParameter="{Binding}" />
+                    </StackPanel>
+                  </Grid>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+      </Border>
+    </ScrollViewer>
+  </DockPanel>
+
+</UserControl>

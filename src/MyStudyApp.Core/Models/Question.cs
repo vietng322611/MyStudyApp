@@ -8,4 +8,7 @@ public class Question
     public string? Explanation { get; set; }
     public DateTime CreatedAt { get; set; }
     public DateTime UpdatedAt { get; set; }
+
+    /// <summary>Các lựa chọn A–D, sắp theo DisplayOrder.</summary>
+    public List<AnswerOption> Options { get; } = new();
 }
