@@ -108,10 +108,10 @@
                   <Grid ColumnDefinitions="*,96,96,96,168" VerticalAlignment="Center" Height="56">
                     <TextBlock Grid.Column="0" Text="{Binding Name}" VerticalAlignment="Center"
                                TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" Margin="0,0,12,0" />
-                    <TextBlock Grid.Column="1" Classes="mono" Text="{Binding CorrectText}"
-                               TextAlignment="Center" VerticalAlignment="Center" />
-                    <TextBlock Grid.Column="2" Classes="mono" Text="{Binding IncorrectText}"
-                               TextAlignment="Center" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="1" Classes="mono tertiary" Classes.correctText="{Binding HasQuestions}"
+                               Text="{Binding CorrectText}" TextAlignment="Center" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="2" Classes="mono tertiary" Classes.incorrectText="{Binding HasQuestions}"
+                               Text="{Binding IncorrectText}" TextAlignment="Center" VerticalAlignment="Center" />
                     <TextBlock Grid.Column="3" Classes="mono" Text="{Binding TotalText}"
                                TextAlignment="Center" VerticalAlignment="Center" />
 
