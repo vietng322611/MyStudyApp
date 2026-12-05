@@ -9,7 +9,9 @@
         WindowStartupLocation="CenterScreen">
 
   <DockPanel>
-    <Border DockPanel.Dock="Top" Classes="topBar">
+    <!-- Trong phiên Study, StudyView tự vẽ top bar riêng nên top bar của shell phải ẩn,
+         nếu không sẽ thành hai thanh chồng nhau. -->
+    <Border DockPanel.Dock="Top" Classes="topBar" IsVisible="{Binding IsShellBarVisible}">
       <Grid ColumnDefinitions="Auto,*,Auto" Margin="24,0">
         <TextBlock Grid.Column="0" Classes="wordmark" Text="MyStudy" VerticalAlignment="Center" />
 

@@ -39,8 +39,25 @@ public sealed class MainWindowViewModel : ViewModelBase
     public ViewModelBase CurrentPage
     {
         get => _currentPage;
-        private set => SetProperty(ref _currentPage, value);
+        private set
+        {
+            if (SetProperty(ref _currentPage, value))
+            {
+                OnPropertyChanged(nameof(IsShellBarVisible));
+            }
+        }
     }
+
+    /// <summary>
+    /// Màn Setup của Study là dialog phủ lên ứng dụng (scrim tối), nên top bar của
+    /// shell vẫn phải hiện phía sau: nếu ẩn đi thì phần phía trên scrim là một dải
+    /// xám trơn, trông như app bị mất chrome. Chỉ khi vào phiên làm bài thật
+    /// (Question/Summary) mới ẩn tab, vì lúc đó StudyView tự vẽ top bar riêng.
+    /// </summary>
+    public bool IsShellBarVisible => _currentPage is not StudyViewModel study || study.IsSetup;
+
+    /// <summary>Gọi khi StudyViewModel đổi stage để top bar của shell cập nhật theo.</summary>
+    public void RefreshShellBar() => OnPropertyChanged(nameof(IsShellBarVisible));
 
     public string ActiveTab
     {

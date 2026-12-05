@@ -7,6 +7,10 @@
   <Panel>
     <!-- SETUP: modal card over a scrim -->
     <Panel IsVisible="{Binding IsSetup}">
+      <!-- StudyView nằm trong PageHost, tức là ngay dưới top bar của shell, nên scrim
+           chỉ phủ vùng nội dung: thanh tab phía trên vẫn sáng và rõ. Trước đây shell
+           bar bị ẩn ở mọi stage của Study nên scrim phủ kín cửa sổ và ảnh chụp mất
+           hẳn chrome. -->
       <Border Background="{DynamicResource Overlay}" />
       <Border x:Name="SetupCard" Width="420" MaxHeight="560" VerticalAlignment="Center" HorizontalAlignment="Center"
               Background="{DynamicResource Surface}" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1"

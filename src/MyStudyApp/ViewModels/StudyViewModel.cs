@@ -64,6 +64,10 @@ public sealed class StudyViewModel : ViewModelBase
                 OnPropertyChanged(nameof(IsSetup));
                 OnPropertyChanged(nameof(IsQuestion));
                 OnPropertyChanged(nameof(IsSummary));
+
+                // Top bar của shell phụ thuộc vào stage (Setup cần chrome phía sau
+                // scrim, Question/Summary thì không), nên phải báo cho shell biết.
+                Shell.RefreshShellBar();
             }
         }
     }
