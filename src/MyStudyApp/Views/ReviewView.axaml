@@ -1,0 +1,125 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:MyStudyApp.ViewModels"
+             x:Class="MyStudyApp.Views.ReviewView"
+             x:DataType="vm:ReviewViewModel">
+
+  <DockPanel>
+    <Border DockPanel.Dock="Top" Padding="32,28,32,16">
+      <Grid ColumnDefinitions="*,Auto" MaxWidth="{DynamicResource Content.MaxWidth}" HorizontalAlignment="Stretch">
+        <StackPanel Grid.Column="0" Spacing="2">
+          <TextBlock Classes="caption" Text="Summary / Review" />
+          <TextBlock Classes="pageTitle" Text="Review answers" />
+          <TextBlock Classes="secondary" FontSize="{DynamicResource FontSize.Small}" Text="{Binding Header}" />
+        </StackPanel>
+        <Button Grid.Column="1" Classes="ghost" Content="Back to summary" Command="{Binding BackCommand}"
+                VerticalAlignment="Center" />
+      </Grid>
+    </Border>
+
+    <Border DockPanel.Dock="Top" Padding="32,0,32,16">
+      <Grid ColumnDefinitions="Auto,*" MaxWidth="{DynamicResource Content.MaxWidth}" HorizontalAlignment="Stretch">
+        <Border Grid.Column="0" Classes="segment" HorizontalAlignment="Left">
+          <StackPanel Orientation="Horizontal" Spacing="2">
+            <Button Content="All" Classes.active="{Binding IsAllFilter}"
+                    Command="{Binding SetFilterCommand}" CommandParameter="all" />
+            <Button Content="Incorrect only" Classes.active="{Binding IsIncorrectFilter}"
+                    Command="{Binding SetFilterCommand}" CommandParameter="incorrect" />
+            <Button Content="Correct only" Classes.active="{Binding IsCorrectFilter}"
+                    Command="{Binding SetFilterCommand}" CommandParameter="correct" />
+          </StackPanel>
+        </Border>
+      </Grid>
+    </Border>
+
+    <Grid ColumnDefinitions="280,*" MaxWidth="{DynamicResource Content.MaxWidth}" MaxHeight="560"
+          HorizontalAlignment="Stretch" Margin="32,0,32,28">
+
+      <Border Grid.Column="0" Classes="panel" Margin="0,0,16,0" ClipToBounds="True">
+        <ListBox x:Name="ReviewList" ItemsSource="{Binding Items}" SelectedItem="{Binding Selected}"
+                 Background="Transparent" BorderThickness="0">
+          <ListBox.ItemTemplate>
+            <DataTemplate x:DataType="vm:ReviewItemViewModel">
+              <Grid ColumnDefinitions="Auto,Auto,*" Height="44" VerticalAlignment="Center">
+                <TextBlock Grid.Column="0" Classes="mono tertiary" FontSize="{DynamicResource FontSize.Small}"
+                           Text="{Binding IndexText}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                <Path Grid.Column="1" Classes="icon small correct" Data="{DynamicResource Icon.Check}"
+                      Margin="0,0,8,0" IsVisible="{Binding IsCorrect}" />
+                <Path Grid.Column="1" Classes="icon small incorrect" Data="{DynamicResource Icon.Close}"
+                      Margin="0,0,8,0" IsVisible="{Binding IsIncorrect}" />
+                <TextBlock Grid.Column="2" Text="{Binding Content}" VerticalAlignment="Center"
+                           TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
+              </Grid>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+      </Border>
+
+      <TextBlock Grid.Column="1" Classes="tertiary" Text="{Binding EmptyFilterMessage}"
+                 IsVisible="{Binding IsEmpty}" VerticalAlignment="Top" Margin="0,12,0,0" />
+
+      <ScrollViewer Grid.Column="1" IsVisible="{Binding HasSelection}">
+        <StackPanel Spacing="16" DataContext="{Binding Details}"
+                    x:DataType="vm:ReviewItemViewModel">
+
+          <TextBlock Classes="caption" Text="{Binding IndexText}" />
+          <TextBlock Text="{Binding Content}" FontSize="{DynamicResource FontSize.Subtitle}" FontWeight="SemiBold" />
+
+          <ItemsControl x:Name="ReviewOptions" ItemsSource="{Binding Options}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:ReviewOptionViewModel">
+                <Border Classes="optionRow" MinHeight="56" Margin="0,0,0,8"
+                        Classes.correct="{Binding IsCorrect}"
+                        Classes.incorrect="{Binding ShowYourAnswerLabel}">
+                  <Grid ColumnDefinitions="Auto,*,Auto">
+                    <Border Grid.Column="0" Width="24" Height="24" CornerRadius="4"
+                            Background="{DynamicResource SurfaceSunken}" BorderBrush="{DynamicResource BorderSubtle}"
+                            BorderThickness="1" VerticalAlignment="Center" Margin="0,0,12,0">
+                      <TextBlock Classes="mono tertiary" FontSize="{DynamicResource FontSize.Small}"
+                                 Text="{Binding Letter}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                    <TextBlock Grid.Column="1" Text="{Binding Content}" VerticalAlignment="Center" />
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                      <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding ShowCorrectLabel}">
+                        <Path Classes="icon small correct" Data="{DynamicResource Icon.Check}" />
+                        <TextBlock Text="Correct answer" Classes="correctText"
+                                   FontSize="{DynamicResource FontSize.Small}" VerticalAlignment="Center" />
+                      </StackPanel>
+                      <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding ShowYourAnswerLabel}">
+                        <Path Classes="icon small incorrect" Data="{DynamicResource Icon.Close}" />
+                        <TextBlock Text="Your answer" Classes="incorrectText"
+                                   FontSize="{DynamicResource FontSize.Small}" VerticalAlignment="Center" />
+                      </StackPanel>
+                    </StackPanel>
+                  </Grid>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+
+          <Grid ColumnDefinitions="*,*" Margin="0,4,0,0">
+            <StackPanel Grid.Column="0" Spacing="4" Margin="0,0,16,0">
+              <TextBlock Classes="caption" Text="Your answer" />
+              <TextBlock Classes="incorrectText" Text="{Binding YourAnswerText}" />
+            </StackPanel>
+            <StackPanel Grid.Column="1" Spacing="4">
+              <TextBlock Classes="caption" Text="Correct answer" />
+              <TextBlock Classes="correctText" Text="{Binding CorrectAnswerText}" />
+            </StackPanel>
+          </Grid>
+
+          <Border Classes="panel" Padding="16" IsVisible="{Binding HasExplanation}">
+            <StackPanel Spacing="6">
+              <TextBlock Classes="caption" Text="Explanation" />
+              <TextBlock Text="{Binding Explanation}" MaxWidth="620" />
+            </StackPanel>
+          </Border>
+
+          <TextBlock Classes="caption" Text="{Binding CurrentStatusText}" Margin="0,4,0,0" />
+
+        </StackPanel>
+      </ScrollViewer>
+    </Grid>
+  </DockPanel>
+
+</UserControl>
