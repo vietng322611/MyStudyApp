@@ -61,6 +61,36 @@ public sealed class CatalogQueries
         return Convert.ToInt32(command.ExecuteScalar()!) > 0;
     }
 
+    /// <summary>Id của toàn bộ câu thuộc các môn đã chọn (dùng cho multi-select khi xoá/xuất).</summary>
+    public List<int> ListQuestionIdsBySubjects(IReadOnlyCollection<int> subjectIds)
+    {
+        ArgumentNullException.ThrowIfNull(subjectIds);
+        if (subjectIds.Count == 0)
+        {
+            return new List<int>();
+        }
+
+        using var command = _connection.CreateCommand();
+        var parameters = new List<string>(subjectIds.Count);
+        var index = 0;
+        foreach (var subjectId in subjectIds)
+        {
+            var name = $"@s{index++}";
+            parameters.Add(name);
+            command.Parameters.AddWithValue(name, subjectId);
+        }
+
+        command.CommandText = $"SELECT QuestionId FROM Question WHERE SubjectId IN ({string.Join(", ", parameters)});";
+        var result = new List<int>();
+        using var reader = command.ExecuteReader();
+        while (reader.Read())
+        {
+            result.Add(reader.GetInt32(0));
+        }
+
+        return result;
+    }
+
     /// <summary>Nạp (QuestionId, Status) của toàn bộ câu thuộc một môn — đầu vào cho QuizSelector.</summary>
     public List<QuizCandidate> GetCandidates(int subjectId)
     {

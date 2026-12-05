@@ -122,6 +122,80 @@ public sealed class QuestionRepository
         }
     }
 
+    /// <summary>Xoá nhiều câu trong một transaction, kèm lựa chọn và tiến độ của chúng.</summary>
+    public void DeleteMany(IReadOnlyCollection<int> questionIds)
+    {
+        ArgumentNullException.ThrowIfNull(questionIds);
+        if (questionIds.Count == 0)
+        {
+            return;
+        }
+
+        using var transaction = _connection.BeginTransaction();
+        try
+        {
+            // SQLite giới hạn số tham số, nên chia lô thay vì nhét hết id vào một IN (...).
+            foreach (var chunk in Chunk(questionIds, 400))
+            {
+                var names = new List<string>(chunk.Count);
+                for (var i = 0; i < chunk.Count; i++)
+                {
+                    names.Add($"@q{i}");
+                }
+
+                var list = string.Join(", ", names);
+                foreach (var table in new[] { "QuestionProgress", "AnswerOption" })
+                {
+                    using var child = _connection.CreateCommand();
+                    child.Transaction = transaction;
+                    child.CommandText = $"DELETE FROM {table} WHERE QuestionId IN ({list});";
+                    for (var i = 0; i < chunk.Count; i++)
+                    {
+                        child.Parameters.AddWithValue($"@q{i}", chunk[i]);
+                    }
+
+                    child.ExecuteNonQuery();
+                }
+
+                using var command = _connection.CreateCommand();
+                command.Transaction = transaction;
+                command.CommandText = $"DELETE FROM Question WHERE QuestionId IN ({list});";
+                for (var i = 0; i < chunk.Count; i++)
+                {
+                    command.Parameters.AddWithValue($"@q{i}", chunk[i]);
+                }
+
+                command.ExecuteNonQuery();
+            }
+
+            transaction.Commit();
+        }
+        catch
+        {
+            transaction.Rollback();
+            throw;
+        }
+    }
+
+    private static IEnumerable<List<int>> Chunk(IReadOnlyCollection<int> ids, int size)
+    {
+        var buffer = new List<int>(size);
+        foreach (var id in ids)
+        {
+            buffer.Add(id);
+            if (buffer.Count == size)
+            {
+                yield return buffer;
+                buffer = new List<int>(size);
+            }
+        }
+
+        if (buffer.Count > 0)
+        {
+            yield return buffer;
+        }
+    }
+
     public static void ValidateOptions(string[] options, int correctOptionIndex)
     {
         if (options is null || options.Length != 4)

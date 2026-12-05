@@ -83,6 +83,45 @@ public sealed class SubjectRepository
         }
     }
 
+    /// <summary>Xoá nhiều môn trong một transaction — cùng ngữ nghĩa với <see cref="Delete"/>.</summary>
+    public void DeleteMany(IReadOnlyCollection<int> subjectIds)
+    {
+        ArgumentNullException.ThrowIfNull(subjectIds);
+        if (subjectIds.Count == 0)
+        {
+            return;
+        }
+
+        using var transaction = _connection.BeginTransaction();
+        try
+        {
+            foreach (var subjectId in subjectIds)
+            {
+                foreach (var sql in new[]
+                {
+                    "DELETE FROM QuestionProgress WHERE QuestionId IN (SELECT QuestionId FROM Question WHERE SubjectId = @id);",
+                    "DELETE FROM AnswerOption WHERE QuestionId IN (SELECT QuestionId FROM Question WHERE SubjectId = @id);",
+                    "DELETE FROM Question WHERE SubjectId = @id;",
+                    "DELETE FROM Subject WHERE SubjectId = @id;"
+                })
+                {
+                    using var command = _connection.CreateCommand();
+                    command.Transaction = transaction;
+                    command.CommandText = sql;
+                    command.Parameters.AddWithValue("@id", subjectId);
+                    command.ExecuteNonQuery();
+                }
+            }
+
+            transaction.Commit();
+        }
+        catch
+        {
+            transaction.Rollback();
+            throw;
+        }
+    }
+
     public List<Subject> List()
     {
         using var command = _connection.CreateCommand();
