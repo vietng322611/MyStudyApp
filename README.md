@@ -21,10 +21,10 @@ Tải bản phát hành mới nhất, giải nén và chạy `MyStudyApp.exe`. B
 Nếu tự build:
 
 ```powershell
-dotnet publish src/MyStudyApp/MyStudyApp.csproj -c Release
+dotnet publish src/MyStudyApp/MyStudyApp.csproj -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true
 ```
 
-Kết quả nằm trong `src/MyStudyApp/bin/Release/net8.0/publish/`.
+Kết quả là một file `MyStudyApp.exe` ~46 MB (đã nén trong bundle) nằm trong `src/MyStudyApp/bin/Release/net8.0/win-x64/publish/`.
 
 ## Hướng dẫn sử dụng
 
