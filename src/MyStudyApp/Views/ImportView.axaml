@@ -1,0 +1,191 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:MyStudyApp.ViewModels"
+             xmlns:import="using:MyStudyApp.Data.Import"
+             x:Class="MyStudyApp.Views.ImportView"
+             x:DataType="vm:ImportViewModel">
+
+  <DockPanel>
+    <Border DockPanel.Dock="Top" Padding="32,28,32,16">
+      <StackPanel MaxWidth="{DynamicResource Content.ColumnWidth}" HorizontalAlignment="Center" Spacing="2">
+        <TextBlock Classes="pageTitle" Text="Import questions" />
+        <TextBlock Classes="secondary" Text="Upload a CSV or Excel file to add questions in bulk." />
+      </StackPanel>
+    </Border>
+
+    <Border DockPanel.Dock="Bottom" Padding="32,12,32,24">
+      <Grid ColumnDefinitions="*,Auto" MaxWidth="{DynamicResource Content.ColumnWidth}" HorizontalAlignment="Center">
+        <TextBlock Grid.Column="0" Classes="secondary" FontSize="{DynamicResource FontSize.Small}"
+                   Text="{Binding ImportHelperText}" TextWrapping="Wrap" VerticalAlignment="Center" />
+        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center"
+                    Margin="24,0,0,0" IsVisible="{Binding !HasResult}">
+          <Button Classes="ghost" Content="Clear" Command="{Binding ClearCommand}" IsVisible="{Binding HasPreview}" />
+          <Button Classes="primary" Content="Import" Command="{Binding ImportCommand}"
+                  IsEnabled="{Binding !IsImporting}" />
+        </StackPanel>
+      </Grid>
+    </Border>
+
+    <ScrollViewer Classes="page">
+      <StackPanel MaxWidth="{DynamicResource Content.ColumnWidth}" HorizontalAlignment="Center" Spacing="20">
+
+        <!-- File picker -->
+        <Border Classes="panel" Padding="20" x:Name="DropZone"
+                DragDrop.AllowDrop="True">
+          <StackPanel Spacing="12">
+            <TextBlock Classes="sectionTitle" Text="1. Choose a file" />
+            <Grid ColumnDefinitions="*,Auto">
+              <TextBox Grid.Column="0" Text="{Binding FileName}" IsReadOnly="True" Margin="0,0,8,0"
+                       Watermark="No file selected. Drop a .csv or .xlsx here." />
+              <Button Grid.Column="1" Classes="secondary" Content="Browse" Click="OnBrowseClick" />
+            </Grid>
+            <Grid ColumnDefinitions="*,Auto">
+              <TextBlock Grid.Column="0" Classes="caption" Text="{Binding StatusMessage}"
+                         VerticalAlignment="Center" TextWrapping="Wrap" />
+              <Button Grid.Column="1" Classes="link" Content="Download template"
+                      Command="{Binding DownloadTemplateCommand}" IsVisible="{Binding !HasResult}" />
+            </Grid>
+          </StackPanel>
+        </Border>
+
+        <Border Classes="inlineMessage error" IsVisible="{Binding HasError}">
+          <TextBlock Text="{Binding Error}" />
+        </Border>
+
+        <!-- Import result: replaces the review blocks once the import succeeds -->
+        <Border Classes="panel" Padding="20" IsVisible="{Binding HasResult}">
+          <StackPanel Spacing="12">
+            <TextBlock Classes="sectionTitle" Text="Import complete" />
+            <TextBlock Text="{Binding ResultText}" TextWrapping="Wrap" />
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <Button Classes="primary" Content="View questions" Command="{Binding ViewQuestionsCommand}" />
+              <Button Classes="secondary" Content="Import another file" Command="{Binding ImportAnotherCommand}" />
+            </StackPanel>
+          </StackPanel>
+        </Border>
+
+        <!-- Step 2: Destination -->
+        <Border Classes="panel" Padding="20" IsVisible="{Binding ShowReview}">
+          <StackPanel Spacing="12">
+            <TextBlock Classes="sectionTitle" Text="2. Destination" />
+            <TextBlock Classes="secondary" FontSize="{DynamicResource FontSize.Small}"
+                       Text="Existing subjects are matched by name, ignoring case. New subjects are created." />
+            <StackPanel>
+              <Border Padding="0,0,0,8" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="0,0,0,1">
+                <Grid ColumnDefinitions="*,Auto,Auto">
+                  <TextBlock Grid.Column="0" Classes="caption" Text="SUBJECT" />
+                  <TextBlock Grid.Column="1" Classes="caption" Text="QUESTIONS" Margin="0,0,24,0" />
+                  <TextBlock Grid.Column="2" Classes="caption" Text="ACTION" />
+                </Grid>
+              </Border>
+              <ItemsControl ItemsSource="{Binding DestinationRows}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:ImportDestinationRow">
+                    <Border Padding="0,10" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="0,0,0,1">
+                      <Grid ColumnDefinitions="*,Auto,Auto">
+                        <TextBlock Grid.Column="0" Text="{Binding SubjectName}" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Grid.Column="1" Classes="caption" Text="{Binding CountText}" Margin="0,0,24,0"
+                                   VerticalAlignment="Center" />
+                        <Border Grid.Column="2" Classes="badge">
+                          <TextBlock Text="{Binding ActionText}" />
+                        </Border>
+                      </Grid>
+                    </Border>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+          </StackPanel>
+        </Border>
+
+        <!-- Step 3: Review -->
+        <Border Classes="panel" Padding="20" IsVisible="{Binding ShowReview}">
+          <StackPanel Spacing="16">
+            <Grid ColumnDefinitions="*,Auto">
+              <TextBlock Grid.Column="0" Classes="sectionTitle" Text="3. Review" VerticalAlignment="Center" />
+              <Border Grid.Column="1" Classes="segment" HorizontalAlignment="Right">
+                <StackPanel Orientation="Horizontal" Spacing="2">
+                  <Button Content="All" Classes.active="{Binding IsAllRowsFilter}"
+                          Command="{Binding ShowAllRowsCommand}" />
+                  <Button Content="Valid" Classes.active="{Binding IsValidRowsFilter}"
+                          Command="{Binding ShowValidRowsCommand}" />
+                  <Button Content="Errors" Classes.active="{Binding IsErrorsRowsFilter}"
+                          Command="{Binding ShowErrorRowsCommand}" />
+                </StackPanel>
+              </Border>
+            </Grid>
+            <Grid ColumnDefinitions="*,*,*">
+              <StackPanel Grid.Column="0" Spacing="2">
+                <TextBlock Classes="caption" Text="ROWS" />
+                <TextBlock Classes="mono" FontSize="{DynamicResource FontSize.Title}" Text="{Binding TotalRows}" />
+              </StackPanel>
+              <StackPanel Grid.Column="1" Spacing="2">
+                <TextBlock Classes="caption" Text="VALID" />
+                <TextBlock Classes="mono correctText" FontSize="{DynamicResource FontSize.Title}" Text="{Binding ValidCount}" />
+              </StackPanel>
+              <StackPanel Grid.Column="2" Spacing="2">
+                <TextBlock Classes="caption" Text="ERRORS" />
+                <TextBlock Classes="mono incorrectText" FontSize="{DynamicResource FontSize.Title}" Text="{Binding ErrorCount}" />
+              </StackPanel>
+            </Grid>
+          </StackPanel>
+        </Border>
+
+        <!-- Errors list -->
+        <Border Classes="panel" IsVisible="{Binding ShowErrorList}" x:Name="ErrorListPanel">
+          <StackPanel>
+            <Border Padding="16,12" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="0,0,0,1">
+              <Grid ColumnDefinitions="90,*">
+                <TextBlock Grid.Column="0" Classes="caption" Text="LINE" />
+                <TextBlock Grid.Column="1" Classes="caption" Text="PROBLEM" />
+              </Grid>
+            </Border>
+            <ItemsControl ItemsSource="{Binding ErrorRows}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="import:ImportRowResult">
+                  <Border Padding="16,10" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="0,0,0,1">
+                    <Grid ColumnDefinitions="90,*">
+                      <TextBlock Grid.Column="0" Classes="mono caption" Text="{Binding LineNumber}" />
+                      <TextBlock Grid.Column="1" Classes="mono" FontSize="{DynamicResource FontSize.Small}" Text="{Binding ErrorText}" />
+                    </Grid>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </Border>
+
+        <!-- Valid rows preview -->
+        <Border Classes="panel" IsVisible="{Binding ShowValidList}" x:Name="ValidListPanel">
+          <StackPanel>
+            <Border Padding="16,12" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="0,0,0,1">
+              <Grid ColumnDefinitions="90,*,70">
+                <TextBlock Grid.Column="0" Classes="caption" Text="LINE" />
+                <TextBlock Grid.Column="1" Classes="caption" Text="QUESTION" />
+                <TextBlock Grid.Column="2" Classes="caption" Text="ANSWER" TextAlignment="Right" />
+              </Grid>
+            </Border>
+            <ItemsControl ItemsSource="{Binding PreviewRows}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="import:ImportRowResult">
+                  <Border Padding="16,10" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="0,0,0,1">
+                    <Grid ColumnDefinitions="90,*,70">
+                      <TextBlock Grid.Column="0" Classes="mono caption" Text="{Binding LineNumber}" />
+                      <StackPanel Grid.Column="1" Spacing="2">
+                        <TextBlock Text="{Binding PreviewText}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
+                        <TextBlock Classes="caption" Text="{Binding SubjectName}" />
+                      </StackPanel>
+                      <TextBlock Grid.Column="2" Classes="mono" Text="{Binding CorrectLetter}" TextAlignment="Right" />
+                    </Grid>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </Border>
+
+      </StackPanel>
+    </ScrollViewer>
+  </DockPanel>
+
+</UserControl>
