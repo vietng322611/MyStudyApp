@@ -18,8 +18,10 @@ public sealed class DatabaseManager : IDisposable
     }
 
     public static DatabaseManager OpenDatabase()
+        => OpenDatabase(GetDatabasePath());
+
+    public static DatabaseManager OpenDatabase(string path)
     {
-        var path = GetDatabasePath();
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         var connection = new SqliteConnection($"Data Source={path}");
         connection.Open();

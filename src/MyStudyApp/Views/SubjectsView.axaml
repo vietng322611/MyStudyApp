@@ -1,0 +1,150 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:MyStudyApp.ViewModels"
+             x:Class="MyStudyApp.Views.SubjectsView"
+             x:DataType="vm:SubjectsViewModel">
+
+  <DockPanel>
+    <!-- Footer: one line summary, not a widget -->
+    <Border DockPanel.Dock="Bottom" Padding="32,8,32,16" IsVisible="{Binding !IsEmpty}">
+      <TextBlock Classes="tertiary" FontSize="{DynamicResource FontSize.Small}" Text="{Binding Footer}"
+                 MaxWidth="{DynamicResource Content.MaxWidth}" HorizontalAlignment="Center" />
+    </Border>
+
+    <ScrollViewer Classes="page">
+    <StackPanel MaxWidth="{DynamicResource Content.MaxWidth}" HorizontalAlignment="Center" Spacing="16">
+
+      <Grid ColumnDefinitions="*,Auto" Classes="pageHeader">
+        <StackPanel Grid.Column="0" Spacing="2">
+          <TextBlock Classes="pageTitle" Text="Subjects" />
+          <TextBlock Classes="secondary" FontSize="{DynamicResource FontSize.Small}"
+                     Text="{Binding HeaderSummary}" />
+        </StackPanel>
+        <Button Grid.Column="1" Classes="primary" Content="New subject"
+                Command="{Binding OpenCreateFormCommand}" VerticalAlignment="Center"
+                IsVisible="{Binding !IsCreateFormOpen}" />
+      </Grid>
+
+      <!-- Inline create form, revealed by [ New subject ] -->
+      <Border Classes="panel" Padding="16" IsVisible="{Binding IsCreateFormOpen}">
+        <StackPanel Spacing="8">
+          <TextBlock Classes="sectionTitle" Text="New subject" />
+          <Grid ColumnDefinitions="*,Auto,Auto">
+            <TextBox Grid.Column="0" x:Name="NewSubjectBox" Text="{Binding NewSubjectName}"
+                     Watermark="e.g. Networking" />
+            <Button Grid.Column="1" Classes="primary" Content="Create" Margin="8,0,0,0"
+                    Command="{Binding CreateSubjectCommand}" IsEnabled="{Binding !IsCreating}" />
+            <Button Grid.Column="2" Classes="ghost" Content="Cancel" Margin="8,0,0,0"
+                    Command="{Binding CloseCreateFormCommand}" />
+          </Grid>
+          <TextBlock Classes="error" Text="{Binding NewSubjectError}"
+                     IsVisible="{Binding NewSubjectError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+        </StackPanel>
+      </Border>
+
+      <!-- Rename form -->
+      <Border Classes="panel" Padding="16" IsVisible="{Binding HasRenaming}">
+        <StackPanel Spacing="8">
+          <TextBlock Classes="sectionTitle" Text="Rename subject" />
+          <Grid ColumnDefinitions="*,Auto,Auto">
+            <TextBox Grid.Column="0" x:Name="RenameBox" Text="{Binding RenameText}" Watermark="Subject name" />
+            <Button Grid.Column="1" Classes="primary" Content="Save" Margin="8,0,0,0"
+                    Command="{Binding CommitRenameCommand}" />
+            <Button Grid.Column="2" Classes="ghost" Content="Cancel" Margin="8,0,0,0"
+                    Command="{Binding CancelRenameCommand}" />
+          </Grid>
+          <TextBlock Classes="error" Text="{Binding RenameError}"
+                     IsVisible="{Binding RenameError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+        </StackPanel>
+      </Border>
+
+      <!-- Delete confirmation -->
+      <Border Classes="inlineMessage error" IsVisible="{Binding HasPendingDelete}">
+        <Grid ColumnDefinitions="*,Auto,Auto">
+          <TextBlock Grid.Column="0" Text="{Binding DeleteMessage}" VerticalAlignment="Center" />
+          <Button Grid.Column="1" Classes="danger" Content="Delete" Margin="12,0,0,0"
+                  Command="{Binding ConfirmDeleteCommand}" />
+          <Button Grid.Column="2" Classes="ghost" Content="Cancel" Margin="8,0,0,0"
+                  Command="{Binding CancelDeleteCommand}" />
+        </Grid>
+      </Border>
+
+      <!-- Load error -->
+      <Border Classes="inlineMessage error" IsVisible="{Binding HasLoadError}">
+        <StackPanel Spacing="8">
+          <TextBlock Text="{Binding LoadError}" />
+          <Button Classes="secondary" Content="Retry" Command="{Binding RetryCommand}" HorizontalAlignment="Left" />
+        </StackPanel>
+      </Border>
+
+      <!-- Empty state -->
+      <StackPanel Classes="emptyState" IsVisible="{Binding IsEmpty}" MaxWidth="360">
+        <TextBlock Classes="pageTitle" Text="No subjects yet" HorizontalAlignment="Center" />
+        <TextBlock Classes="secondary" HorizontalAlignment="Center" TextAlignment="Center"
+                   Text="Create a subject to start building your question bank." />
+        <Button Classes="primary" Content="New subject" HorizontalAlignment="Center" Margin="0,8,0,0"
+                Command="{Binding OpenCreateFormCommand}" />
+      </StackPanel>
+
+      <!-- Table -->
+      <Border Classes="panel" IsVisible="{Binding !IsEmpty}">
+        <StackPanel>
+          <Border Height="36" Background="{DynamicResource SurfaceMuted}"
+                  CornerRadius="9,9,0,0" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="0,0,0,1">
+            <Grid ColumnDefinitions="*,96,96,96,132" Margin="16,0" VerticalAlignment="Center">
+              <TextBlock Grid.Column="0" Classes="caption" Text="SUBJECT" VerticalAlignment="Center" />
+              <TextBlock Grid.Column="1" Classes="caption" Text="CORRECT" TextAlignment="Right" VerticalAlignment="Center" />
+              <TextBlock Grid.Column="2" Classes="caption" Text="INCORRECT" TextAlignment="Right" VerticalAlignment="Center" />
+              <TextBlock Grid.Column="3" Classes="caption" Text="TOTAL" TextAlignment="Right" VerticalAlignment="Center" />
+              <TextBlock Grid.Column="4" Classes="caption" Text="" VerticalAlignment="Center" />
+            </Grid>
+          </Border>
+
+          <ItemsControl x:Name="SubjectsTable" ItemsSource="{Binding Subjects}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:SubjectRowViewModel">
+                <Border Classes="row" Padding="16,0"
+                        BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="0,0,0,1">
+                  <Grid ColumnDefinitions="*,96,96,96,132" VerticalAlignment="Center" Height="56">
+                    <TextBlock Grid.Column="0" Text="{Binding Name}" VerticalAlignment="Center"
+                               TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" Margin="0,0,12,0" />
+                    <TextBlock Grid.Column="1" Classes="mono" Text="{Binding CorrectText}"
+                               TextAlignment="Right" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="2" Classes="mono" Text="{Binding IncorrectText}"
+                               TextAlignment="Right" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="3" Classes="mono" Text="{Binding TotalText}"
+                               TextAlignment="Right" VerticalAlignment="Center" />
+
+                    <Grid Grid.Column="4" ColumnDefinitions="*,Auto">
+                      <Button Grid.Column="0" Classes="link" Content="Study" HorizontalAlignment="Right"
+                              VerticalAlignment="Center" IsVisible="{Binding HasQuestions}"
+                              Command="{Binding $parent[ItemsControl].DataContext.StudyCommand}"
+                              CommandParameter="{Binding}" />
+                      <Button Grid.Column="0" Classes="link" Content="Add questions" HorizontalAlignment="Right"
+                              VerticalAlignment="Center" IsVisible="{Binding HasNoQuestions}"
+                              Command="{Binding $parent[ItemsControl].DataContext.AddQuestionsCommand}"
+                              CommandParameter="{Binding}" />
+                      <Button Grid.Column="1" Classes="iconButton" Margin="8,0,0,0"
+                              VerticalAlignment="Center" ToolTip.Tip="More">
+                        <Path Classes="icon muted" Data="{DynamicResource Icon.More}" />
+                        <Button.Flyout>
+                          <MenuFlyout Placement="BottomEdgeAlignedRight">
+                            <MenuItem Header="Rename" Command="{Binding RenameCommand}" />
+                            <MenuItem Header="Delete" Command="{Binding DeleteCommand}" />
+                          </MenuFlyout>
+                        </Button.Flyout>
+                      </Button>
+                    </Grid>
+                  </Grid>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+      </Border>
+
+    </StackPanel>
+    </ScrollViewer>
+  </DockPanel>
+
+</UserControl>
