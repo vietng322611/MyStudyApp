@@ -20,6 +20,8 @@ public sealed class SubjectsViewModel : ViewModelBase
     private string _renameText = string.Empty;
     private string? _renameError;
     private SubjectRowViewModel? _pendingDelete;
+    private string? _exportMessage;
+    private bool _isConfirmingBulkDelete;
 
     public SubjectsViewModel(AppServices services, MainWindowViewModel shell)
     {
@@ -55,6 +57,9 @@ public sealed class SubjectsViewModel : ViewModelBase
         BeginDeleteCommand = new RelayCommand<SubjectRowViewModel>(BeginDelete);
         ConfirmDeleteCommand = new RelayCommand(ConfirmDelete);
         CancelDeleteCommand = new RelayCommand(CancelDelete);
+        ClearSelectionCommand = new RelayCommand(ClearSelection);
+        ConfirmBulkDeleteCommand = new RelayCommand(ConfirmBulkDelete);
+        CancelBulkDeleteCommand = new RelayCommand(() => IsConfirmingBulkDelete = false);
 
         Reload();
     }
@@ -191,6 +196,63 @@ public sealed class SubjectsViewModel : ViewModelBase
             ? $"This also deletes {PendingDelete.TotalQuestions} question(s) in {PendingDelete.Name}. This cannot be undone."
             : $"This removes {PendingDelete.Name}. This cannot be undone.";
 
+    // ── Chọn nhiều dòng ────────────────────────────────────────────────────
+
+    /// <summary>Các dòng đang được tick.</summary>
+    public IReadOnlyList<SubjectRowViewModel> SelectedSubjects =>
+        Subjects.Where(s => s.IsSelected).ToList();
+
+    public bool HasSelection => Subjects.Any(s => s.IsSelected);
+
+    public int SelectedCount => Subjects.Count(s => s.IsSelected);
+
+    public string SelectionSummary => SelectedCount == 1
+        ? "1 subject selected"
+        : $"{SelectedCount} subjects selected";
+
+    /// <summary>Hộp xác nhận xoá hàng loạt đang mở.</summary>
+    public bool IsConfirmingBulkDelete
+    {
+        get => _isConfirmingBulkDelete;
+        set
+        {
+            if (SetProperty(ref _isConfirmingBulkDelete, value))
+            {
+                OnPropertyChanged(nameof(BulkDeleteMessage));
+            }
+        }
+    }
+
+    public string BulkDeleteMessage
+    {
+        get
+        {
+            var selected = SelectedSubjects;
+            var questions = selected.Sum(s => s.TotalQuestions);
+            var subjectText = selected.Count == 1 ? "1 subject" : $"{selected.Count} subjects";
+            var questionText = questions == 1 ? "1 question" : $"{questions} questions";
+            return $"Delete {subjectText} and {questionText}? This cannot be undone.";
+        }
+    }
+
+    /// <summary>Thông báo sau khi xuất file thành công hoặc bị huỷ.</summary>
+    public string? ExportMessage
+    {
+        get => _exportMessage;
+        private set
+        {
+            if (SetProperty(ref _exportMessage, value))
+            {
+                OnPropertyChanged(nameof(HasExportMessage));
+            }
+        }
+    }
+
+    public bool HasExportMessage => !string.IsNullOrEmpty(_exportMessage);
+
+    /// <summary>Handler lưu file do view gắn vào (VM không truy cập StorageProvider được).</summary>
+    public Func<IReadOnlyList<string[]>, string, Task>? ExportHandler { get; set; }
+
     public RelayCommand<SubjectRowViewModel> StudyCommand { get; }
 
     public RelayCommand<SubjectRowViewModel> AddQuestionsCommand { get; }
@@ -217,21 +279,68 @@ public sealed class SubjectsViewModel : ViewModelBase
 
     public RelayCommand CancelDeleteCommand { get; }
 
+    public RelayCommand ClearSelectionCommand { get; }
+
+    public RelayCommand ConfirmBulkDeleteCommand { get; }
+
+    public RelayCommand CancelBulkDeleteCommand { get; }
+
+    /// <summary>Mở hộp xác nhận xoá các dòng đang tick.</summary>
+    public RelayCommand BeginBulkDeleteCommand => _beginBulkDelete ??= new RelayCommand(() =>
+    {
+        ExportMessage = null;
+        if (HasSelection)
+        {
+            IsConfirmingBulkDelete = true;
+        }
+    });
+
+    /// <summary>Mở hộp thoại lưu để xuất các dòng đang tick.</summary>
+    public RelayCommand ExportSelectedCommand => _exportSelected ??= new RelayCommand(ExportSelected);
+
+    /// <summary>Dùng cho checkbox ở header: gán true/false là tick/bỏ tick cả bảng.</summary>
+    public bool IsAllSelected
+    {
+        get => Subjects.Count > 0 && Subjects.All(s => s.IsSelected);
+        set => SelectAll(value);
+    }
+
+    private void SelectAll(bool select)
+    {
+        foreach (var row in Subjects)
+        {
+            row.IsSelected = select;
+        }
+
+        NotifySelection();
+    }
+
+    private RelayCommand? _beginBulkDelete;
+    private RelayCommand? _exportSelected;
+
     public void Reload()
     {
         try
         {
             LoadError = null;
             Renaming = null;
+            foreach (var existing in Subjects)
+            {
+                existing.PropertyChanged -= OnRowPropertyChanged;
+            }
+
             Subjects.Clear();
             foreach (var stats in _services.Catalog.ListSubjectStats())
             {
-                Subjects.Add(new SubjectRowViewModel(stats, BeginRename, BeginDelete));
+                var row = new SubjectRowViewModel(stats, BeginRename, BeginDelete, OnRowExport);
+                row.PropertyChanged += OnRowPropertyChanged;
+                Subjects.Add(row);
             }
 
             OnPropertyChanged(nameof(IsEmpty));
             OnPropertyChanged(nameof(Footer));
             OnPropertyChanged(nameof(HeaderSummary));
+            NotifySelection();
         }
         catch (Exception ex)
         {
@@ -239,6 +348,7 @@ public sealed class SubjectsViewModel : ViewModelBase
             OnPropertyChanged(nameof(IsEmpty));
             OnPropertyChanged(nameof(Footer));
             OnPropertyChanged(nameof(HeaderSummary));
+            NotifySelection();
         }
     }
 
@@ -337,7 +447,118 @@ public sealed class SubjectsViewModel : ViewModelBase
 
     private void BeginDelete(SubjectRowViewModel? row) => PendingDelete = row;
 
+    private void OnRowExport(SubjectRowViewModel row) => Export(new List<SubjectRowViewModel> { row });
+
+    /// <summary>Checkbox của từng dòng bind trực tiếp nên VM phải nghe để cập nhật thanh bulk.</summary>
+    private void OnRowPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(SubjectRowViewModel.IsSelected))
+        {
+            NotifySelection();
+        }
+    }
+
     private void CancelDelete() => PendingDelete = null;
+
+    private void ClearSelection()
+    {
+        foreach (var row in Subjects)
+        {
+            row.IsSelected = false;
+        }
+
+        IsConfirmingBulkDelete = false;
+        NotifySelection();
+    }
+
+    /// <summary>Gọi sau khi đổi tick để các thuộc tính tổng hợp và trạng thái nút cập nhật.</summary>
+    private void NotifySelection()
+    {
+        OnPropertyChanged(nameof(SelectedSubjects));
+        OnPropertyChanged(nameof(HasSelection));
+        OnPropertyChanged(nameof(SelectedCount));
+        OnPropertyChanged(nameof(SelectionSummary));
+        OnPropertyChanged(nameof(IsAllSelected));
+    }
+
+    private void ConfirmBulkDelete()
+    {
+        var selected = SelectedSubjects;
+        if (selected.Count == 0)
+        {
+            IsConfirmingBulkDelete = false;
+            return;
+        }
+
+        try
+        {
+            _services.Subjects.DeleteMany(selected.Select(s => s.SubjectId).ToList());
+            IsConfirmingBulkDelete = false;
+            Reload();
+        }
+        catch (Exception ex)
+        {
+            LoadError = ex.Message;
+            IsConfirmingBulkDelete = false;
+            Reload();
+        }
+    }
+
+    private void ExportSelected()
+    {
+        ExportMessage = null;
+        var selected = SelectedSubjects;
+        if (selected.Count == 0)
+        {
+            return;
+        }
+
+        Export(selected);
+    }
+
+    private void Export(IReadOnlyList<SubjectRowViewModel> selected)
+    {
+        ExportMessage = null;
+        if (ExportHandler is null)
+        {
+            ExportMessage = "Export is not available in this window.";
+            return;
+        }
+
+        try
+        {
+            var subjectIds = selected.Select(s => s.SubjectId).ToList();
+            var questionIds = _services.Catalog.ListQuestionIdsBySubjects(subjectIds);
+            if (questionIds.Count == 0)
+            {
+                ExportMessage = "The selected subjects have no questions to export yet.";
+                return;
+            }
+
+            var names = selected.ToDictionary(s => s.SubjectId, s => s.Name);
+            var questions = _services.Catalog.GetQuestions(questionIds);
+            var rows = Data.Export.QuestionExporter.BuildRows(questions, names);
+            var count = questionIds.Count;
+            _ = RunExportAsync(rows, $"questions-{DateTime.Now:yyyyMMdd}", count, selected.Count);
+        }
+        catch (Exception ex)
+        {
+            ExportMessage = ex.Message;
+        }
+    }
+
+    private async Task RunExportAsync(IReadOnlyList<string[]> rows, string suggestedName, int questionCount, int subjectCount)
+    {
+        try
+        {
+            await ExportHandler!(rows, suggestedName);
+            ExportMessage = $"Exported {questionCount} question(s) from {subjectCount} subject(s).";
+        }
+        catch (Exception ex)
+        {
+            ExportMessage = ex.Message;
+        }
+    }
 
     private void ConfirmDelete()
     {
@@ -364,8 +585,13 @@ public sealed class SubjectsViewModel : ViewModelBase
 public sealed class SubjectRowViewModel : ViewModelBase
 {
     private bool _isRenaming;
+    private bool _isSelected;
 
-    public SubjectRowViewModel(SubjectStats stats, Action<SubjectRowViewModel> rename, Action<SubjectRowViewModel> delete)
+    public SubjectRowViewModel(
+        SubjectStats stats,
+        Action<SubjectRowViewModel> rename,
+        Action<SubjectRowViewModel> delete,
+        Action<SubjectRowViewModel> export)
     {
         SubjectId = stats.SubjectId;
         Name = stats.Name;
@@ -375,6 +601,7 @@ public sealed class SubjectRowViewModel : ViewModelBase
 
         RenameCommand = new RelayCommand(() => rename(this));
         DeleteCommand = new RelayCommand(() => delete(this));
+        ExportCommand = new RelayCommand(() => export(this));
     }
 
     public int SubjectId { get; }
@@ -399,6 +626,13 @@ public sealed class SubjectRowViewModel : ViewModelBase
 
     public string ActionText => HasQuestions ? "Study" : "Add questions";
 
+    /// <summary>Tick chọn dòng cho thao tác hàng loạt (xoá / xuất).</summary>
+    public bool IsSelected
+    {
+        get => _isSelected;
+        set => SetProperty(ref _isSelected, value);
+    }
+
     /// <summary>Dòng đang trong chế độ đổi tên tại chỗ.</summary>
     public bool IsRenaming
     {
@@ -409,6 +643,8 @@ public sealed class SubjectRowViewModel : ViewModelBase
     public RelayCommand RenameCommand { get; }
 
     public RelayCommand DeleteCommand { get; }
+
+    public RelayCommand ExportCommand { get; }
 
     internal void SetRenaming(bool value) => IsRenaming = value;
 }

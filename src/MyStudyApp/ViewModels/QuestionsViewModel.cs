@@ -14,6 +14,8 @@ public sealed class QuestionsViewModel : ViewModelBase
     private string _subjectFilterName = "All subjects";
     private string _searchText = string.Empty;
     private bool _isLoading;
+    private bool _isConfirmingBulkDelete;
+    private string? _exportMessage;
     private SubjectFilterOption? _selectedOption;
 
     public QuestionsViewModel(AppServices services, MainWindowViewModel shell)
@@ -21,27 +23,30 @@ public sealed class QuestionsViewModel : ViewModelBase
         _services = services;
         _shell = shell;
 
-        EditCommand = new RelayCommand<QuestionListItem>(item =>
+        EditCommand = new RelayCommand<QuestionRowViewModel>(row =>
         {
-            if (item is not null)
+            if (row is not null)
             {
-                OpenEditor(item.QuestionId);
+                OpenEditor(row.Item.QuestionId);
             }
         });
-        DeleteCommand = new RelayCommand<QuestionListItem>(item =>
+        DeleteCommand = new RelayCommand<QuestionRowViewModel>(row =>
         {
-            if (item is not null)
+            if (row is not null)
             {
-                Delete(item);
+                Delete(row);
             }
         });
         NewQuestionCommand = new RelayCommand(() => OpenEditor(null));
         ClearFilterCommand = new RelayCommand(() => Load(null));
         ClearSearchCommand = new RelayCommand(() => SearchText = string.Empty);
         ImportCommand = new RelayCommand(() => _shell.ShowImport());
+        ClearSelectionCommand = new RelayCommand(ClearSelection);
+        ConfirmBulkDeleteCommand = new RelayCommand(ConfirmBulkDelete);
+        CancelBulkDeleteCommand = new RelayCommand(() => IsConfirmingBulkDelete = false);
     }
 
-    public ObservableCollection<QuestionListItem> Questions { get; } = new();
+    public ObservableCollection<QuestionRowViewModel> Questions { get; } = new();
 
     /// <summary>Danh sách môn cho combo chuyển môn (kèm mục "All subjects").</summary>
     public ObservableCollection<SubjectFilterOption> SubjectOptions { get; } = new();
@@ -122,9 +127,67 @@ public sealed class QuestionsViewModel : ViewModelBase
         }
     }
 
-    public RelayCommand<QuestionListItem> EditCommand { get; }
+    // ── Chọn nhiều dòng ────────────────────────────────────────────────────
 
-    public RelayCommand<QuestionListItem> DeleteCommand { get; }
+    /// <summary>Các dòng đang được tick.</summary>
+    public IReadOnlyList<QuestionRowViewModel> SelectedQuestions =>
+        Questions.Where(q => q.IsSelected).ToList();
+
+    public bool HasSelection => Questions.Any(q => q.IsSelected);
+
+    public int SelectedCount => Questions.Count(q => q.IsSelected);
+
+    public string SelectionSummary => SelectedCount == 1
+        ? "1 question selected"
+        : $"{SelectedCount} questions selected";
+
+    /// <summary>Hộp xác nhận xoá hàng loạt đang mở.</summary>
+    public bool IsConfirmingBulkDelete
+    {
+        get => _isConfirmingBulkDelete;
+        private set => SetProperty(ref _isConfirmingBulkDelete, value);
+    }
+
+    public string BulkDeleteMessage => SelectedCount == 1
+        ? "Delete 1 question? This cannot be undone."
+        : $"Delete {SelectedCount} questions? This cannot be undone.";
+
+    /// <summary>Thông báo sau khi xuất file thành công hoặc bị huỷ.</summary>
+    public string? ExportMessage
+    {
+        get => _exportMessage;
+        private set
+        {
+            if (SetProperty(ref _exportMessage, value))
+            {
+                OnPropertyChanged(nameof(HasExportMessage));
+            }
+        }
+    }
+
+    public bool HasExportMessage => !string.IsNullOrEmpty(_exportMessage);
+
+    /// <summary>Handler lưu file do view gắn vào (VM không truy cập StorageProvider được).</summary>
+    public Func<IReadOnlyList<string[]>, string, Task>? ExportHandler { get; set; }
+
+    /// <summary>Dùng cho checkbox ở header: gán true/false là tick/bỏ tick cả bảng.</summary>
+    public bool IsAllSelected
+    {
+        get => Questions.Count > 0 && Questions.All(q => q.IsSelected);
+        set
+        {
+            foreach (var row in Questions)
+            {
+                row.IsSelected = value;
+            }
+
+            NotifySelection();
+        }
+    }
+
+    public RelayCommand<QuestionRowViewModel> EditCommand { get; }
+
+    public RelayCommand<QuestionRowViewModel> DeleteCommand { get; }
 
     public RelayCommand NewQuestionCommand { get; }
 
@@ -133,6 +196,28 @@ public sealed class QuestionsViewModel : ViewModelBase
     public RelayCommand ClearSearchCommand { get; }
 
     public RelayCommand ImportCommand { get; }
+
+    public RelayCommand ClearSelectionCommand { get; }
+
+    public RelayCommand ConfirmBulkDeleteCommand { get; }
+
+    public RelayCommand CancelBulkDeleteCommand { get; }
+
+    /// <summary>Mở hộp xác nhận xoá các dòng đang tick.</summary>
+    public RelayCommand BeginBulkDeleteCommand => _beginBulkDelete ??= new RelayCommand(() =>
+    {
+        ExportMessage = null;
+        if (HasSelection)
+        {
+            IsConfirmingBulkDelete = true;
+        }
+    });
+
+    /// <summary>Mở hộp thoại lưu để xuất các dòng đang tick.</summary>
+    public RelayCommand ExportSelectedCommand => _exportSelected ??= new RelayCommand(ExportSelected);
+
+    private RelayCommand? _beginBulkDelete;
+    private RelayCommand? _exportSelected;
 
     public void Load(int? subjectId)
     {
@@ -167,11 +252,20 @@ public sealed class QuestionsViewModel : ViewModelBase
         IsLoading = true;
         try
         {
+            foreach (var existing in Questions)
+            {
+                existing.PropertyChanged -= OnRowPropertyChanged;
+            }
+
             Questions.Clear();
             foreach (var item in _services.Catalog.ListQuestions(_subjectFilterId, _searchText))
             {
-                Questions.Add(item);
+                var row = new QuestionRowViewModel(item);
+                row.PropertyChanged += OnRowPropertyChanged;
+                Questions.Add(row);
             }
+
+            IsConfirmingBulkDelete = false;
         }
         finally
         {
@@ -181,6 +275,101 @@ public sealed class QuestionsViewModel : ViewModelBase
             OnPropertyChanged(nameof(EmptyTitle));
             OnPropertyChanged(nameof(EmptyMessage));
             OnPropertyChanged(nameof(RowSummary));
+            NotifySelection();
+        }
+    }
+
+    /// <summary>Checkbox của từng dòng bind trực tiếp nên VM phải nghe để cập nhật thanh bulk.</summary>
+    private void OnRowPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(QuestionRowViewModel.IsSelected))
+        {
+            NotifySelection();
+        }
+    }
+
+    /// <summary>Gọi sau khi đổi tick để các thuộc tính tổng hợp và trạng thái nút cập nhật.</summary>
+    private void NotifySelection()
+    {
+        OnPropertyChanged(nameof(SelectedQuestions));
+        OnPropertyChanged(nameof(HasSelection));
+        OnPropertyChanged(nameof(SelectedCount));
+        OnPropertyChanged(nameof(SelectionSummary));
+        OnPropertyChanged(nameof(IsAllSelected));
+        OnPropertyChanged(nameof(BulkDeleteMessage));
+    }
+
+    private void ClearSelection()
+    {
+        foreach (var row in Questions)
+        {
+            row.IsSelected = false;
+        }
+
+        IsConfirmingBulkDelete = false;
+        NotifySelection();
+    }
+
+    private void ConfirmBulkDelete()
+    {
+        var selected = SelectedQuestions;
+        IsConfirmingBulkDelete = false;
+        if (selected.Count == 0)
+        {
+            return;
+        }
+
+        _services.Questions.DeleteMany(selected.Select(q => q.Item.QuestionId).ToList());
+        Reload();
+    }
+
+    private void ExportSelected()
+    {
+        ExportMessage = null;
+        var selected = SelectedQuestions;
+        if (selected.Count == 0)
+        {
+            return;
+        }
+
+        Export(selected);
+    }
+
+    /// <summary>Xuất đúng các câu đã tick, giữ tên môn để file import lại được.</summary>
+    private void Export(IReadOnlyList<QuestionRowViewModel> selected)
+    {
+        ExportMessage = null;
+        if (ExportHandler is null)
+        {
+            ExportMessage = "Export is not available in this window.";
+            return;
+        }
+
+        try
+        {
+            var names = selected
+                .GroupBy(q => q.Item.SubjectId)
+                .ToDictionary(g => g.Key, g => g.First().Item.SubjectName);
+            var questions = _services.Catalog.GetQuestions(selected.Select(q => q.QuestionId).ToList());
+            var rows = Data.Export.QuestionExporter.BuildRows(questions, names);
+            _ = RunExportAsync(rows, $"questions-{DateTime.Now:yyyyMMdd}", rows.Count - 1);
+        }
+        catch (Exception ex)
+        {
+            ExportMessage = ex.Message;
+        }
+    }
+
+    private async Task RunExportAsync(IReadOnlyList<string[]> rows, string suggestedName, int questionCount)
+    {
+        try
+        {
+            await ExportHandler!(rows, suggestedName);
+            ExportMessage = $"Exported {questionCount} question(s).";
+        }
+        catch (Exception ex)
+        {
+            ExportMessage = ex.Message;
         }
     }
 
@@ -190,10 +379,46 @@ public sealed class QuestionsViewModel : ViewModelBase
     private void OpenEditor(int? questionId)
         => _shell.ShowQuestionEditor(questionId, _subjectFilterId);
 
-    private void Delete(QuestionListItem item)
+    private void Delete(QuestionRowViewModel row)
     {
-        _services.Questions.Delete(item.QuestionId);
+        _services.Questions.Delete(row.Item.QuestionId);
         Reload();
+    }
+}
+
+/// <summary>Một dòng trong bảng Questions: bọc model để giữ trạng thái tick của dòng.</summary>
+public sealed class QuestionRowViewModel : ViewModelBase
+{
+    private bool _isSelected;
+
+    public QuestionRowViewModel(QuestionListItem item)
+    {
+        Item = item;
+    }
+
+    public QuestionListItem Item { get; }
+
+    public int QuestionId => Item.QuestionId;
+
+    public string Content => Item.Content;
+
+    public string StatusText => Item.StatusText;
+
+    public string CorrectSummary => Item.CorrectSummary;
+
+    public bool IsCorrect => Item.IsCorrect;
+
+    public bool IsIncorrect => Item.IsIncorrect;
+
+    public bool IsUnanswered => Item.IsUnanswered;
+
+    public bool HasStatusBadge => Item.HasStatusBadge;
+
+    /// <summary>Tick chọn dòng cho thao tác hàng loạt (xoá).</summary>
+    public bool IsSelected
+    {
+        get => _isSelected;
+        set => SetProperty(ref _isSelected, value);
     }
 }
 

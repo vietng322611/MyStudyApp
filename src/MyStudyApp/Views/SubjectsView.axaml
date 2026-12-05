@@ -71,6 +71,39 @@
         </Grid>
       </Border>
 
+      <!-- Bulk action bar: chỉ hiện khi có dòng được tick -->
+      <Border Classes="panel" Padding="12,10" IsVisible="{Binding HasSelection}">
+        <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto">
+          <TextBlock Grid.Column="0" Text="{Binding SelectionSummary}" VerticalAlignment="Center" />
+          <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8">
+            <Button Classes="secondary" Content="Export" Padding="14,6"
+                    FontSize="{DynamicResource FontSize.Small}"
+                    Command="{Binding ExportSelectedCommand}" />
+            <Button Classes="danger" Content="Delete" Padding="14,6"
+                    FontSize="{DynamicResource FontSize.Small}"
+                    Command="{Binding BeginBulkDeleteCommand}" />
+            <Button Classes="secondary" Content="Clear" Padding="14,6"
+                    FontSize="{DynamicResource FontSize.Small}"
+                    Command="{Binding ClearSelectionCommand}" />
+          </StackPanel>
+        </Grid>
+      </Border>
+
+      <!-- Xác nhận xoá hàng loạt -->
+      <Border Classes="inlineMessage error" IsVisible="{Binding IsConfirmingBulkDelete}">
+        <Grid ColumnDefinitions="*,Auto,Auto">
+          <TextBlock Grid.Column="0" Text="{Binding BulkDeleteMessage}" VerticalAlignment="Center" />
+          <Button Grid.Column="1" Classes="danger" Content="Delete all" Margin="12,0,0,0"
+                  Command="{Binding ConfirmBulkDeleteCommand}" />
+          <Button Grid.Column="2" Classes="secondary" Content="Cancel" Margin="8,0,0,0"
+                  Command="{Binding CancelBulkDeleteCommand}" />
+        </Grid>
+      </Border>
+
+      <Border Classes="inlineMessage" IsVisible="{Binding HasExportMessage}">
+        <TextBlock Text="{Binding ExportMessage}" TextWrapping="Wrap" />
+      </Border>
+
       <!-- Load error -->
       <Border Classes="inlineMessage error" IsVisible="{Binding HasLoadError}">
         <StackPanel Spacing="8">
@@ -97,11 +130,14 @@
         <DockPanel>
           <Border DockPanel.Dock="Top" Height="36" Background="{DynamicResource SurfaceMuted}"
                   CornerRadius="9,9,0,0" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="0,0,0,1">
-            <Grid ColumnDefinitions="*,96,96,96,168" Margin="16,0" VerticalAlignment="Center">
-              <TextBlock Grid.Column="0" Classes="caption" Text="SUBJECT" VerticalAlignment="Center" />
-              <TextBlock Grid.Column="1" Classes="caption" Text="CORRECT" TextAlignment="Center" VerticalAlignment="Center" />
-              <TextBlock Grid.Column="2" Classes="caption" Text="INCORRECT" TextAlignment="Center" VerticalAlignment="Center" />
-              <TextBlock Grid.Column="3" Classes="caption" Text="TOTAL" TextAlignment="Center" VerticalAlignment="Center" />
+            <Grid ColumnDefinitions="40,*,96,96,96,168" Margin="16,0" VerticalAlignment="Center">
+              <CheckBox Grid.Column="0" VerticalAlignment="Center" MinWidth="0"
+                        IsChecked="{Binding IsAllSelected, Mode=TwoWay}"
+                        ToolTip.Tip="Select all subjects" />
+              <TextBlock Grid.Column="1" Classes="caption" Text="SUBJECT" VerticalAlignment="Center" />
+              <TextBlock Grid.Column="2" Classes="caption" Text="CORRECT" TextAlignment="Center" VerticalAlignment="Center" />
+              <TextBlock Grid.Column="3" Classes="caption" Text="INCORRECT" TextAlignment="Center" VerticalAlignment="Center" />
+              <TextBlock Grid.Column="4" Classes="caption" Text="TOTAL" TextAlignment="Center" VerticalAlignment="Center" />
             </Grid>
           </Border>
 
@@ -116,19 +152,22 @@
                 <DataTemplate x:DataType="vm:SubjectRowViewModel">
                   <Border Classes="row" Padding="16,0"
                           BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="0,0,0,1">
-                    <Grid ColumnDefinitions="*,96,96,96,168" VerticalAlignment="Center" Height="56">
-                      <TextBlock Grid.Column="0" Text="{Binding Name}" VerticalAlignment="Center"
+                    <Grid ColumnDefinitions="40,*,96,96,96,168" VerticalAlignment="Center" Height="56">
+                      <CheckBox Grid.Column="0" VerticalAlignment="Center" MinWidth="0"
+                                IsChecked="{Binding IsSelected, Mode=TwoWay}"
+                                ToolTip.Tip="Select this subject" />
+                      <TextBlock Grid.Column="1" Text="{Binding Name}" VerticalAlignment="Center"
                                  TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" Margin="0,0,12,0" />
-                      <TextBlock Grid.Column="1" Classes="mono tertiary" Classes.correctText="{Binding HasQuestions}"
+                      <TextBlock Grid.Column="2" Classes="mono tertiary" Classes.correctText="{Binding HasQuestions}"
                                  Text="{Binding CorrectText}" TextAlignment="Center" VerticalAlignment="Center" />
-                      <TextBlock Grid.Column="2" Classes="mono tertiary" Classes.incorrectText="{Binding HasQuestions}"
+                      <TextBlock Grid.Column="3" Classes="mono tertiary" Classes.incorrectText="{Binding HasQuestions}"
                                  Text="{Binding IncorrectText}" TextAlignment="Center" VerticalAlignment="Center" />
-                      <TextBlock Grid.Column="3" Classes="mono" Text="{Binding TotalText}"
+                      <TextBlock Grid.Column="4" Classes="mono" Text="{Binding TotalText}"
                                  TextAlignment="Center" VerticalAlignment="Center" />
 
                       <!-- Không còn header "ACTIONS" nên canh phải cho nút bám mép bảng; canh giữa
                            trong cột vô hình chỉ tạo ra một khoảng lệch không giải thích được. -->
-                      <StackPanel Grid.Column="4" Orientation="Horizontal" Spacing="8"
+                      <StackPanel Grid.Column="5" Orientation="Horizontal" Spacing="8"
                                   HorizontalAlignment="Right" VerticalAlignment="Center">
                         <Button Classes="primary" Content="Study"
                                 Padding="14,6" FontSize="{DynamicResource FontSize.Small}"
@@ -152,6 +191,7 @@
                           <Button.Flyout>
                             <MenuFlyout Placement="BottomEdgeAlignedRight">
                               <MenuItem Header="Rename" Command="{Binding RenameCommand}" />
+                              <MenuItem Header="Export questions" Command="{Binding ExportCommand}" />
                               <MenuItem Header="Delete" Command="{Binding DeleteCommand}" />
                             </MenuFlyout>
                           </Button.Flyout>
