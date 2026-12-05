@@ -94,17 +94,17 @@
     <!-- QUESTION -->
     <DockPanel IsVisible="{Binding IsQuestion}">
 
-      <Border DockPanel.Dock="Top" Padding="32,16,32,0" Background="{DynamicResource Surface}"
+      <Border DockPanel.Dock="Top" Padding="32,10" Background="{DynamicResource Surface}"
               BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="0,0,0,1">
-        <StackPanel>
-          <Grid ColumnDefinitions="*,Auto" MaxWidth="{DynamicResource Content.ColumnWidth}" HorizontalAlignment="Center">
-            <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-              <Button Classes="ghost" Content="Quit session" Command="{Binding QuitCommand}" />
-            </StackPanel>
-            <TextBlock Grid.Column="1" Classes="mono secondary" FontSize="{DynamicResource FontSize.Small}"
-                       Text="{Binding ProgressText}" VerticalAlignment="Center" />
-          </Grid>
-        </StackPanel>
+        <!-- Không đặt MaxWidth ở đây: nếu bó vào cột nội dung 720 thì nút Quit bị đẩy vào
+             x=180 và chừa một khoảng trắng vô nghĩa bên trái. Top bar phải full width
+             giống top bar của shell. -->
+        <Grid ColumnDefinitions="*,Auto,*">
+          <Button Grid.Column="0" Classes="secondary" Content="Quit session" Command="{Binding QuitCommand}"
+                  HorizontalAlignment="Left" VerticalAlignment="Center" />
+          <TextBlock Grid.Column="1" Classes="mono secondary" FontSize="{DynamicResource FontSize.Small}"
+                     Text="{Binding ProgressText}" VerticalAlignment="Center" HorizontalAlignment="Center" />
+        </Grid>
       </Border>
 
       <!-- 2px progress bar, full width under the top bar -->
