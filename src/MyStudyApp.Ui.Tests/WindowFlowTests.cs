@@ -1,0 +1,280 @@
+using Avalonia.Headless.XUnit;
+using Avalonia.Input;
+using MyStudyApp.Automation;
+using Xunit;
+
+namespace MyStudyApp.Ui.Tests;
+
+/// <summary>
+/// E2E: dựng cửa sổ thật trên DB tạm, rồi bấm/gõ như người dùng.
+/// </summary>
+public sealed class WindowFlowTests
+{
+    [AvaloniaFact]
+    public void App_boots_on_empty_database()
+    {
+        using var driver = SceneDriver.Boot();
+
+        Assert.Equal("Subjects", driver.Shell.ActiveTab);
+        Assert.True(driver.Shell.SubjectsPage.IsEmpty);
+        Assert.Equal("0 subjects · 0 questions", driver.Shell.SubjectsPage.HeaderSummary);
+        Assert.True(driver.HasButton("New subject"));
+    }
+
+    [AvaloniaFact]
+    public void Creating_a_subject_from_the_inline_form_navigates_to_questions()
+    {
+        using var driver = SceneDriver.Boot();
+
+        driver.ClickByContent("New subject");
+        driver.Drain();
+        Assert.True(driver.Shell.SubjectsPage.IsCreateFormOpen);
+
+        driver.Type("NewSubjectBox", "Networking");
+        driver.ClickByContent("Create");
+        driver.Drain();
+
+        Assert.Equal("Questions", driver.Shell.ActiveTab);
+        Assert.Contains(driver.Services.Subjects.List(), s => s.Name == "Networking");
+    }
+
+    [AvaloniaFact]
+    public void Duplicate_subject_name_is_rejected_inline()
+    {
+        using var driver = SceneDriver.Boot(s => SeedData.CreateEmptySubject(s, "Biology"));
+
+        driver.ClickByContent("New subject");
+        driver.Drain();
+        driver.Type("NewSubjectBox", "Biology");
+        driver.ClickByContent("Create");
+        driver.Drain();
+
+        Assert.Equal("Subjects", driver.Shell.ActiveTab);
+        Assert.False(string.IsNullOrEmpty(driver.Shell.SubjectsPage.NewSubjectError));
+        Assert.Single(driver.Services.Subjects.List());
+    }
+
+    [AvaloniaFact]
+    public void Renaming_and_deleting_a_subject_round_trips()
+    {
+        using var driver = SceneDriver.Boot(s => SeedData.CreateEmptySubject(s, "Temp"));
+
+        driver.Shell.SubjectsPage.BeginRenameCommand.Execute(driver.Shell.SubjectsPage.Subjects[0]);
+        driver.Drain();
+        Assert.True(driver.Shell.SubjectsPage.HasRenaming);
+
+        driver.Type("RenameBox", "Renamed");
+        driver.Shell.SubjectsPage.CommitRenameCommand.Execute(null);
+        driver.Drain();
+        Assert.Equal("Renamed", driver.Services.Subjects.List()[0].Name);
+
+        driver.Shell.SubjectsPage.BeginDeleteCommand.Execute(driver.Shell.SubjectsPage.Subjects[0]);
+        driver.Drain();
+        Assert.True(driver.Shell.SubjectsPage.HasPendingDelete);
+
+        driver.Shell.SubjectsPage.ConfirmDeleteCommand.Execute(null);
+        driver.Drain();
+        Assert.Empty(driver.Services.Subjects.List());
+        Assert.True(driver.Shell.SubjectsPage.IsEmpty);
+    }
+
+    [AvaloniaFact]
+    public void Searching_questions_filters_and_clears()
+    {
+        using var driver = SceneDriver.Boot(s =>
+        {
+            var (biology, _) = SeedData.CreateTwoSubjects(s);
+            s.Questions.Add(biology, "What is a cell?", null, 1, "Unit", "Cell", "Organ", "Tissue");
+        });
+
+        driver.Shell.ShowQuestions();
+        driver.Drain();
+        var page = driver.Shell.QuestionsPage;
+        Assert.Equal(3, page.Questions.Count);
+        Assert.True(page.HasFilter == false);
+
+        driver.Type("SearchBox", "cell");
+        driver.Drain();
+        Assert.Single(page.Questions);
+
+        driver.Type("SearchBox", "zzz");
+        driver.Drain();
+        Assert.True(page.IsEmpty);
+
+        driver.Type("SearchBox", string.Empty);
+        driver.Drain();
+        Assert.Equal(3, page.Questions.Count);
+    }
+
+    [AvaloniaFact]
+    public void Question_editor_validates_then_saves()
+    {
+        using var driver = SceneDriver.Boot(s => SeedData.CreateEmptySubject(s, "Biology"));
+
+        driver.Shell.ShowQuestionEditor(null, null);
+        driver.Drain();
+        var editor = (ViewModels.QuestionEditorViewModel)driver.Shell.CurrentPage;
+        Assert.True(editor.IsNew);
+        Assert.Equal("New question", editor.Title);
+
+        // Lưu khi form rỗng phải báo lỗi inline, không được rời màn.
+        editor.SaveCommand.Execute(null);
+        driver.Drain();
+        Assert.True(driver.Shell.CurrentPage is ViewModels.QuestionEditorViewModel);
+        Assert.False(string.IsNullOrEmpty(editor.ContentError));
+
+        driver.Type("QuestionContentBox", "Which organ produces insulin?");
+        editor.OptionRows[0].Content = "Pancreas";
+        editor.OptionRows[1].Content = "Liver";
+        editor.OptionRows[2].Content = "Kidney";
+        editor.OptionRows[3].Content = "Spleen";
+        editor.SetCorrectCommand.Execute("0");
+        driver.Drain();
+
+        editor.SaveCommand.Execute(null);
+        driver.Drain();
+
+        Assert.Equal("Questions", driver.Shell.ActiveTab);
+        Assert.Single(driver.Shell.QuestionsPage.Questions);
+        Assert.Contains("Pancreas", driver.Shell.QuestionsPage.Questions[0].CorrectSummary);
+    }
+
+    [AvaloniaFact]
+    public void Study_session_runs_from_setup_to_summary_and_review()
+    {
+        using var driver = SceneDriver.Boot(s => SeedData.CreateBiology(s));
+        var subject = driver.Services.Subjects.List()[0];
+
+        driver.Shell.ShowStudy(subject.SubjectId, subject.Name);
+        driver.Drain();
+        var study = (ViewModels.StudyViewModel)driver.Shell.CurrentPage;
+
+        Assert.True(study.IsSetup);
+        Assert.Equal("Study Biology", study.StudyTitle);
+        driver.Click("StartButton");
+        Assert.True(study.IsQuestion);
+
+        var answered = 0;
+        var guard = 0;
+        while (study.IsQuestion && guard++ < 100)
+        {
+            // Trả lời bằng phím số, đúng tuyến keyboard của app.
+            driver.SendKey(Key.D1);
+            Assert.NotNull(study.SelectedOptionId);
+
+            driver.Click("CheckButton");
+            Assert.True(study.IsSubmitted);
+
+            driver.Click("NextButton");
+            answered++;
+        }
+
+        Assert.True(study.IsSummary, "Phải kết thúc ở Summary.");
+        Assert.Equal(answered, study.SummaryTotal);
+        Assert.Equal(study.SummaryTotal, study.SummaryCorrect + study.SummaryIncorrect);
+    }
+
+    [AvaloniaFact]
+    public void Review_filters_and_returns_to_summary()
+    {
+        using var driver = SceneDriver.Boot(s => SeedData.CreateBiology(s));
+        var subject = driver.Services.Subjects.List()[0];
+
+        driver.Shell.ShowStudy(subject.SubjectId, subject.Name);
+        driver.Drain();
+        var study = (ViewModels.StudyViewModel)driver.Shell.CurrentPage;
+        driver.Click("StartButton");
+
+        var guard = 0;
+        while (study.IsQuestion && guard++ < 100)
+        {
+            driver.SendKey(Key.D1);
+            driver.Click("CheckButton");
+            driver.Click("NextButton");
+        }
+
+        study.ReviewAnswersCommand.Execute(null);
+        driver.Drain();
+        var review = (ViewModels.ReviewViewModel)driver.Shell.CurrentPage;
+
+        Assert.True(review.IsAllFilter);
+        Assert.Equal(study.SummaryTotal, review.Items.Count);
+        Assert.NotNull(review.Selected);
+
+        review.SetFilterCommand.Execute("incorrect");
+        driver.Drain();
+        Assert.True(review.IsIncorrectFilter);
+        Assert.Equal(study.SummaryIncorrect, review.Items.Count);
+
+        review.SetFilterCommand.Execute("correct");
+        driver.Drain();
+        Assert.Equal(study.SummaryCorrect, review.Items.Count);
+
+        review.SetFilterCommand.Execute("all");
+        driver.Drain();
+        review.MoveCommand.Execute("down");
+        driver.Drain();
+        Assert.Equal(2, review.Selected!.Index);
+
+        review.BackCommand.Execute(null);
+        driver.Drain();
+        Assert.True(driver.Shell.CurrentPage is ViewModels.StudyViewModel { IsSummary: true });
+    }
+
+    [AvaloniaFact]
+    public void Study_setup_reports_when_subject_has_no_questions()
+    {
+        using var driver = SceneDriver.Boot(s => SeedData.CreateEmptySubject(s, "Nothing"));
+        var subject = driver.Services.Subjects.List()[0];
+
+        driver.Shell.ShowStudy(subject.SubjectId, subject.Name);
+        driver.Drain();
+        var study = (ViewModels.StudyViewModel)driver.Shell.CurrentPage;
+
+        Assert.True(study.HasNoQuestions);
+        Assert.False(study.StartCommand.CanExecute(null));
+    }
+
+    [AvaloniaFact]
+    public void Keyboard_shortcuts_switch_tabs_and_pages()
+    {
+        using var driver = SceneDriver.Boot();
+
+        driver.SendKey(Key.D2, KeyModifiers.Control);
+        Assert.Equal("Questions", driver.Shell.ActiveTab);
+
+        driver.SendKey(Key.D3, KeyModifiers.Control);
+        Assert.Equal("Import", driver.Shell.ActiveTab);
+
+        driver.SendKey(Key.D1, KeyModifiers.Control);
+        Assert.Equal("Subjects", driver.Shell.ActiveTab);
+
+        driver.SendKey(Key.N, KeyModifiers.Control);
+        Assert.True(driver.Shell.CurrentPage is ViewModels.QuestionEditorViewModel);
+    }
+
+    [AvaloniaFact]
+    public void Study_setup_enter_starts_the_session()
+    {
+        using var driver = SceneDriver.Boot(s => SeedData.CreateBiology(s));
+        var subject = driver.Services.Subjects.List()[0];
+
+        driver.Shell.ShowStudy(subject.SubjectId, subject.Name);
+        driver.Drain();
+        var study = (ViewModels.StudyViewModel)driver.Shell.CurrentPage;
+
+        driver.SendKey(Key.Enter);
+        Assert.True(study.IsQuestion);
+
+        driver.SendKey(Key.Escape);
+        Assert.Equal("Subjects", driver.Shell.ActiveTab);
+    }
+
+    [AvaloniaFact]
+    public void Full_walkthrough_passes()
+    {
+        using var driver = SceneDriver.Boot(s => SeedData.CreateBiology(s));
+        var steps = Walkthrough.Run(driver);
+        Assert.Equal(Walkthrough.All.Count, steps.Count);
+    }
+}

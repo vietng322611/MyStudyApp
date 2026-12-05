@@ -1,0 +1,61 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:MyStudyApp.Dev"
+        x:Class="MyStudyApp.Dev.Views.DevWindow"
+        x:DataType="vm:DevViewModel"
+        Title="MyStudy"
+        Width="1080"
+        Height="720"
+        WindowStartupLocation="CenterScreen">
+
+  <DockPanel>
+
+    <!-- Thanh trên: giống hệt app thật -->
+    <Border DockPanel.Dock="Top" Classes="topBar">
+      <Grid ColumnDefinitions="Auto,*,Auto" Margin="24,0">
+        <TextBlock Grid.Column="0" Classes="wordmark" Text="MyStudy" VerticalAlignment="Center" />
+
+        <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Left"
+                    Margin="32,0,0,0" VerticalAlignment="Stretch">
+          <Button Classes="tab" Classes.active="{Binding Shell.IsSubjectsTab}"
+                  Content="Subjects" Command="{Binding Shell.ShowSubjectsCommand}" />
+          <Button Classes="tab" Classes.active="{Binding Shell.IsQuestionsTab}"
+                  Content="Questions" Command="{Binding Shell.ShowQuestionsCommand}" />
+          <Button Classes="tab" Classes.active="{Binding Shell.IsImportTab}"
+                  Content="Import" Command="{Binding Shell.ShowImportCommand}" />
+        </StackPanel>
+      </Grid>
+    </Border>
+
+    <!-- Thanh dưới: công cụ dev, giữ mỏng -->
+    <Border DockPanel.Dock="Bottom" Background="{DynamicResource Surface}"
+            BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="0,1,0,0" Padding="12,8">
+      <Grid ColumnDefinitions="Auto,Auto,Auto,Auto,*">
+
+        <ComboBox Grid.Column="0" Width="150" PlaceholderText="Scene"
+                  ItemsSource="{Binding Scenes}" SelectedItem="{Binding SelectedScene}">
+          <ComboBox.ItemTemplate>
+            <DataTemplate x:DataType="vm:DevScene">
+              <TextBlock Text="{Binding Title}" />
+            </DataTemplate>
+          </ComboBox.ItemTemplate>
+        </ComboBox>
+
+        <Button Grid.Column="1" Classes="primary" Content="Run all" Margin="8,0,0,0"
+                Command="{Binding RunWalkthroughCommand}" />
+        <Button Grid.Column="2" Classes="secondary" Content="Step" Margin="8,0,0,0"
+                Command="{Binding StepCommand}" />
+        <Button Grid.Column="3" Classes="danger" Content="Reset" Margin="8,0,0,0"
+                Command="{Binding ResetDataCommand}" />
+
+        <TextBlock Grid.Column="4" Classes="tertiary" Margin="16,0,0,0"
+                   VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                   Text="{Binding StepTitle}" />
+      </Grid>
+    </Border>
+
+    <ContentControl x:Name="PageHost" Content="{Binding Shell.CurrentPage}" />
+
+  </DockPanel>
+
+</Window>
