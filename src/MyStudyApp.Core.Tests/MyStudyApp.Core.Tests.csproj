@@ -15,6 +15,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\MyStudyApp.Core\MyStudyApp.Core.csproj" />
+    <ProjectReference Include="..\MyStudyApp.Data\MyStudyApp.Data.csproj" />
   </ItemGroup>
 
 </Project>
